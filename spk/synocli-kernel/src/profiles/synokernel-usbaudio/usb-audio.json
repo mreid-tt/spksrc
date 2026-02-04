@@ -1,0 +1,7 @@
+{
+  "name": "usb-audio",
+  "description": "USB audio devices (USB Audio Class), with the ALSA sound core modules",
+  "comments": "ALSA core and USB audio modules for USB audio interfaces, headsets and microphones. Load this profile before plugging the device, or unplug and plug it again, for the udev rule to apply.",
+  "modules": ["soundcore", "snd", "snd-timer", "snd-pcm", "snd-hwdep", "snd-seq-device", "snd-rawmidi", "snd-usbmidi-lib", "snd-usb-audio"],
+  "udev": ["60-synokernel-usbaudio.rules"]
+}

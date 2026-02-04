@@ -1,0 +1,7 @@
+# udev rules for USB audio devices
+# Allow access to USB audio devices for all users
+SUBSYSTEM=="sound", KERNEL=="controlC*", ACTION=="add", MODE="0666"
+SUBSYSTEM=="sound", KERNEL=="pcmC*D*c", ACTION=="add", MODE="0666"
+SUBSYSTEM=="sound", KERNEL=="pcmC*D*p", ACTION=="add", MODE="0666"
+SUBSYSTEM=="sound", KERNEL=="hwC*D*", ACTION=="add", MODE="0666"
+SUBSYSTEM=="sound", KERNEL=="midiC*D*", ACTION=="add", MODE="0666"

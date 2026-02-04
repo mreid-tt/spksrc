@@ -209,6 +209,7 @@ nav:
       - Mosquitto: packages/mosquitto.md
     - Kernel:
       - SynoKernel LinuxTV: packages/synokernel-linuxtv.md
+      - SynoKernel USB Audio: packages/synokernel-usbaudio.md
       - SynoKernel USB Serial: packages/synokernel-usbserial.md
       - SynoKernel WiFi: packages/synokernel-wifi.md
     - Media:

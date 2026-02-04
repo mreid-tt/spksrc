@@ -36,7 +36,8 @@ SPK_DEPENDS = "synocli-kernel>=2.0"
 ```
 
 The profiles of the WiFi adapters of synokernel-wifi come with 2.1
-(`synocli-kernel>=2.1`).
+(`synocli-kernel>=2.1`). The USB audio profile of synokernel-usbaudio comes
+with 2.1-14 (`synocli-kernel>=2.1-14`).
 
 ## Kernel Module Helper Script
 
