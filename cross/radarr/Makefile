@@ -1,5 +1,5 @@
 PKG_NAME = Radarr
-PKG_VERS = 6.4.4.10685
+PKG_VERS = 7.0.3.10918
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_NAME).master.$(PKG_VERS).linux-core-$(PKG_DIST_ARCH).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/Radarr/Radarr/releases/download/v$(PKG_VERS)
@@ -29,6 +29,13 @@ endif
 ifeq ($(PKG_DIST_ARCH),)
 UNSUPPORTED_ARCHS += $(ARCH)
 UNSUPPORTED_ARCHS_REASON = no Radarr build is published for this arch
+endif
+
+ifeq ($(call version_lt, ${TCVERSION}, 7.2),1)
+ifneq ($(findstring $(ARCH),$(ARMv7_ARCHS)),)
+UNSUPPORTED_ARCHS += $(ARCH)
+UNSUPPORTED_ARCHS_REASON = Radarr 7 ARMv7 build requires GLIBC 2.34
+endif
 endif
 
 include ../../mk/spksrc.cross-install.mk

@@ -12,11 +12,18 @@ CMD_ARGS="-nobrowser -data=${RADARR_CONFIG_DIR}"
 # SPK_REV 15 has it in the wrong place for DSM 7
 LEGACY_CONFIG_DIR="${SYNOPKG_PKGDEST}/var/.config"
 
+GLIBC_COMPAT="${SYNOPKG_PKGDEST}/share/Radarr/bin/libradarr-glibc-compat.so"
+if [ -f "${GLIBC_COMPAT}" ]; then
+    GLIBC_PRELOAD="LD_PRELOAD=${GLIBC_COMPAT}"
+else
+    GLIBC_PRELOAD=""
+fi
+
 if [ "${SYNOPKG_DSM_VERSION_MAJOR}" -lt 7 ]; then
     GROUP="sc-download"
-    SERVICE_COMMAND="env HOME=${HOME_DIR} LD_LIBRARY_PATH=${SYNOPKG_PKGDEST}/lib ${RADARR} ${CMD_ARGS}"
+    SERVICE_COMMAND="env HOME=${HOME_DIR} ${GLIBC_PRELOAD} LD_LIBRARY_PATH=${SYNOPKG_PKGDEST}/lib ${RADARR} ${CMD_ARGS}"
 else
-    SERVICE_COMMAND="env HOME=${HOME_DIR} ${RADARR} ${CMD_ARGS}"
+    SERVICE_COMMAND="env HOME=${HOME_DIR} ${GLIBC_PRELOAD} ${RADARR} ${CMD_ARGS}"
 fi
 
 SVC_BACKGROUND=y
@@ -24,6 +31,9 @@ SVC_WAIT_TIMEOUT=90
 
 internal_update_supported() {
     info_file="${SYNOPKG_PKGINST_TEMP_DIR}/share/Radarr/package_info"
+    if [ ! -f "$info_file" ]; then
+        info_file="${SYNOPKG_PKGDEST}/share/Radarr/package_info"
+    fi
 
     # If the file doesn't exist, assume update is supported
     [ -f "$info_file" ] || return 0
@@ -76,7 +86,7 @@ service_preupgrade ()
 service_postupgrade ()
 {
     # restore Radarr distribution
-    if [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share" ]; then
+    if internal_update_supported && [ -d "${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup/share" ]; then
         echo "Restore previous distribution from ${SYNOPKG_TEMP_UPGRADE_FOLDER}/backup"
         rm -rf "${SYNOPKG_PKGDEST}/share/Radarr/bin" 2>&1
         # prevent overwrite of updated package_info

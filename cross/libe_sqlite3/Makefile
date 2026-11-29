@@ -1,13 +1,20 @@
 PKG_NAME = libe_sqlite3
-PKG_VERS = 2.1.11
+PKG_VERS = 3.53.4
 PKG_EXT = zip
-PKG_DIST_NAME = sqlite-amalgamation-3490100.zip
-PKG_DIST_SITE = https://www.sqlite.org/2025
-PKG_DIST_FILE = sqlite-amalgamation-3490100.zip
-PKG_DIR = sqlite-amalgamation-3490100
+PKG_DIST_NAME = sqlite-amalgamation-3530400.zip
+PKG_DIST_SITE = https://www.sqlite.org/2026
+PKG_DIST_FILE = sqlite-amalgamation-3530400.zip
+PKG_DIR = sqlite-amalgamation-3530400
 
-# SQLite version bundled by SQLitePCLRaw 2.1.11; stubs.c comes from
-# ericsink/cb commit b0f90da0f67a530dd89f9df90b4034b1693acdfb.
+# Native SQLite library used by the .NET packages that bundle libe_sqlite3.so.
+#
+# Upstream Linux builds require GLIBC 2.28+, which is unavailable on DSM 6.2.4
+# (GLIBC 2.20) and DSM 7.1 (GLIBC 2.26). This package rebuilds the SQLite 3.53.4
+# amalgamation with Synology toolchains, keeping the library at a GLIBC 2.14
+# floor.
+#
+# src/stubs.c supplies the SQLitePCLRaw encryption entry points as unsupported
+# no-ops; encryption is not enabled in this build.
 
 # dotnet core supported archs only:
 DOTNET_CORE_ARCHS = 1
@@ -15,21 +22,6 @@ DOTNET_CORE_ARCHS = 1
 HOMEPAGE = https://github.com/ericsink/cb/
 COMMENT  = Makefile to build libe_sqlite3.so from the SQLite amalgamation and the ericsink/cb stubs.
 LICENSE  = Apache 2.0
-
-# libe_sqlite3.so is the native library for linux provided by SQLitePCLRaw nuget package.
-# Since the (cross) toolchains used for creation in https://github.com/ericsink/cb provide newer libc versions, 
-# these libraries depend on GLIBC 2.28.
-# Such toolchains are used since SQLitePCLRaw 2.0.5.
-# 
-# As .NET 8 and later do not have such restrictions and run well on DSM 7.1.1 with GLIBC 2.26
-# and on DSM 6.2.4 with GLIBC 2.20, we create libe_sqlite3.so here with the toolchains from 
-# Synology for compatibility with DSM.
-
-
-# history of source files in https://github.com/ericsink/cb
-# Date         Version   Commit Hash   Commit Message
-# 11.09.2024   2.1.10    b3ad80b       update sqlite3 and sqlite3mc to 3.46.1
-# 07.03.2025   2.1.11    b0f90da       update sqlite3 and sqlite3mc to 3.49.1
 
 CONFIGURE_TARGET = nop
 COMPILE_TARGET = libe_sqlite3_compile

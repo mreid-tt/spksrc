@@ -1,6 +1,6 @@
 SPK_NAME = radarr
 SPK_VERS = $(shell date +%Y%m%d)
-SPK_REV = 27
+SPK_REV = 28
 SPK_ICON = src/radarr.png
 
 OPTIONAL_DEPENDS = cross/libstdc++ cross/libe_sqlite3
@@ -12,7 +12,7 @@ DOTNET_CORE_ARCHS = 1
 MAINTAINER = Team Radarr
 MAINTAINER_URL = https://radarr.video/
 DESCRIPTION = Radarr is a movie collection manager for Usenet and BitTorrent users. It can monitor multiple RSS feeds for new movies and will interface with clients and indexers to grab, sort, and rename them. It can also be configured to automatically upgrade the quality of existing files in the library when a better quality format becomes available.
-CHANGELOG = "Update Radarr to v6.4.4.10685."
+CHANGELOG = "Update Radarr to v7.0.3.10918."
 DISPLAY_NAME = Radarr
 HOMEPAGE = https://radarr.video/
 LICENSE = GPLv3
@@ -45,6 +45,7 @@ ifeq ($(call version_lt, ${TCVERSION}, 7.2),1)
 # Use libe_sqlite3 built for GLIBC 2.20–2.26 (DSM 6–7.1) instead of upstream ≥ 2.28
 DEPENDS += cross/libe_sqlite3
 POST_STRIP_TARGET += radarr_custom_libe_sqlite3
+POST_STRIP_TARGET += radarr_glibc_compat
 # Disable auto-update for DSM < 7.2
 RADARR_UPDATE = disabled
 endif
@@ -60,6 +61,21 @@ PACKAGE_AUTHOR = [SynoCommunity](https://synocommunity.com/)
 radarr_custom_libe_sqlite3:
 	@$(MSG) "Replace libe_sqlite3 with version built for DSM"
 	mv -f $(STAGING_DIR)/lib/libe_sqlite3.so $(STAGING_DIR)/share/Radarr/bin/libe_sqlite3.so
+
+.PHONY: radarr_glibc_compat
+radarr_glibc_compat:
+	@for tool in python3 patchelf readelf; do \
+		command -v $$tool >/dev/null 2>&1 || { echo "ERROR: $$tool is required for radarr_glibc_compat" >&2; exit 1; }; \
+	done
+	@$(MSG) "Patch .NET runtime for GLIBC 2.26 compatibility"
+	@$(TC_PATH)/$(TC_TARGET)-gcc -shared -fPIC -O2 -o $(STAGING_DIR)/share/Radarr/bin/libradarr-glibc-compat.so src/glibc_compat.c
+	@python3 src/patch_glibc_versions.py --check $(STAGING_DIR)/share/Radarr/bin/*.so $(STAGING_DIR)/share/Radarr/bin/Radarr $(STAGING_DIR)/share/Radarr/bin/createdump
+	@python3 src/patch_glibc_versions.py $(STAGING_DIR)/share/Radarr/bin/libclrjit.so $(STAGING_DIR)/share/Radarr/bin/libcoreclr.so $(STAGING_DIR)/share/Radarr/bin/libclrgcexp.so $(STAGING_DIR)/share/Radarr/bin/libMono.Unix.so
+	@for lib in libclrjit.so libcoreclr.so libclrgcexp.so; do \
+		patchelf --clear-symbol-version expf --clear-symbol-version logf --clear-symbol-version log2f --clear-symbol-version powf --clear-symbol-version memfd_create $(STAGING_DIR)/share/Radarr/bin/$${lib}; \
+	done
+	@patchelf --clear-symbol-version lstat --clear-symbol-version mknodat --clear-symbol-version stat --clear-symbol-version mknod --clear-symbol-version fstat --clear-symbol-version fstatat $(STAGING_DIR)/share/Radarr/bin/libMono.Unix.so
+	@python3 src/patch_glibc_versions.py --check $(STAGING_DIR)/share/Radarr/bin/*.so $(STAGING_DIR)/share/Radarr/bin/Radarr $(STAGING_DIR)/share/Radarr/bin/createdump
 
 .PHONY: radarr_extra_install
 radarr_extra_install:
