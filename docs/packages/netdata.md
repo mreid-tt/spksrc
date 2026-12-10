@@ -22,7 +22,6 @@ tags:
 ## Prerequisites
 
 - DSM 7.0 or newer
-- For per-process disk I/O monitoring: SSH access (see Post-Install)
 
 ## Installation
 
@@ -30,17 +29,27 @@ Install netdata from Package Center. The web dashboard is available at `http://y
 
 ## Post-Install
 
-### Enable Elevated-Privilege Features (Optional)
+### Elevated-Privilege Features
 
-Per-process monitoring, system log browsing, the network connections view, and automatic service discovery require elevated privileges. DSM 7 blocks setuid binaries from unsigned packages, so this must be applied manually after install:
+Per-process monitoring, system log browsing, the network connections view, automatic service discovery, and IPMI monitoring (where the hardware is available) require elevated privileges. DSM 7 blocks setuid binaries from unsigned packages.
+
+The install and upgrade wizard creates a root Task Scheduler task that applies the required ownership and setuid modes. It runs during install, during upgrade, and at every boot. The wizard asks for your DSM administrator password once when creating the task. Each successful application is logged to `/var/log/packages/netdata.log`.
+
+The features then appear automatically:
+
+- Per-process monitoring under **Metrics**
+- System journal logs under **Logs**
+- The network connections view
+- Service discovery for databases, web servers, and other services
+- IPMI sensors when OpenIPMI hardware is available
+
+If you decline the task creation, or DSM refuses it, apply the fix manually from SSH:
 
 ```bash
 netdata-fix
 ```
 
-This prompts for your DSM password when needed, grants root privileges to the underlying plugins, and restarts the package. It only needs to be run once per install or upgrade.
-
-After running it, per-process monitoring appears under **Metrics**, system journal logs are browsable under **Logs**, the network connections view is available, and services (e.g. databases, web servers) are monitored automatically via service discovery.
+This prompts for your DSM password, grants root privileges to the underlying plugins, and restarts the package. It is a manual fallback for installs where the automatic task was not created.
 
 ### Service Discovery on Synology
 
@@ -86,18 +95,18 @@ Netdata ships with a complete stock configuration at `/var/packages/netdata/targ
 
 ### Disk I/O not showing per process
 
-Run `netdata-fix` from SSH. It grants the needed root privileges and restarts the package for you.
+If the automatic scheduled task was not created, run `netdata-fix` from SSH. It grants the needed root privileges and restarts the package for you.
 
 ### System logs not appearing
 
-Run `netdata-fix` from SSH. The `systemd-journal.plugin` needs root privileges (via setuid) to read the journal files, which DSM blocks for unsigned packages until the fix is applied.
+If the automatic scheduled task was not created, run `netdata-fix` from SSH. The `systemd-journal.plugin` needs root privileges (via setuid) to read the journal files, which DSM blocks for unsigned packages until the fix is applied.
 
 ### Network connections view not showing
 
-Run `netdata-fix` from SSH. The `network-viewer.plugin` needs root privileges (via setuid) to enumerate all sockets and attribute them to processes, which DSM blocks for unsigned packages until the fix is applied.
+If the automatic scheduled task was not created, run `netdata-fix` from SSH. The `network-viewer.plugin` needs root privileges (via setuid) to enumerate all sockets and attribute them to processes, which DSM blocks for unsigned packages until the fix is applied.
 
 ### Service discovery / go.d collectors not starting
 
-Run `netdata-fix` from SSH. The `ndsudo` helper needs root privileges (via setuid) for the go.d collectors and the listening-socket-based service discovery, which DSM blocks for unsigned packages until the fix is applied.
+If the automatic scheduled task was not created, run `netdata-fix` from SSH. The `ndsudo` helper needs root privileges (via setuid) for the go.d collectors and the listening-socket-based service discovery, which DSM blocks for unsigned packages until the fix is applied.
 
 
