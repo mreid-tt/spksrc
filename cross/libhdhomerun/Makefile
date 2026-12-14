@@ -1,5 +1,5 @@
 PKG_NAME = libhdhomerun
-PKG_VERS = 20250815
+PKG_VERS = 20260313
 PKG_EXT = tgz
 PKG_DIST_NAME = $(PKG_NAME)_$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://download.silicondust.com/hdhomerun
@@ -16,7 +16,10 @@ INSTALL_TARGET = libhdhomerun_install
 
 include ../../mk/spksrc.cross-cc.mk
 
-COMPILE_MAKE_OPTIONS = CROSS_COMPILE=$(abspath $(CURDIR)/../../toolchain/syno-$(ARCH)-$(TCVERSION)/work/$(TC_TARGET)/bin/$(TC_PREFIX))
+# Its Makefile builds the tool names from CROSS_COMPILE, a prefix that assumes the
+# compiler is <path>/<target>-gcc and nothing else; ask the toolchain for each tool
+# instead of spelling out a path under toolchain/.
+COMPILE_ARGS = CC="$(call tc,gcc)" STRIP="$(call tc,strip)"
 
 .PHONY: libhdhomerun_install
 libhdhomerun_install:

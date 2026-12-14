@@ -1,12 +1,7 @@
-PKG_NAME = cairo-main
+PKG_NAME = cairo-virtual
 
-OPTIONAL_DEPENDS  = cross/cairo-latest
-OPTIONAL_DEPENDS += cross/cairo-1.16
+include ../../mk/spksrc.common.mk
 
-include ../../mk/spksrc.main-depends.mk
+$(call depend,cross/cairo-latest|cross/cairo-1.16)
 
-ifeq ($(findstring $(ARCH),$(OLD_PPC_ARCHS) $(ARMv5-ARCHS)),$(ARCH))
-DEPENDS = cross/cairo-1.16
-else
-DEPENDS = cross/cairo-latest
-endif
+include ../../mk/spksrc.cross-virtual.mk

@@ -1,7 +1,7 @@
 PKG_NAME = minio
-PKG_VERS = 2022-10-24T18-35-07Z
+PKG_VERS = 2025-10-15T17-29-55Z
 PKG_RELEASE_TAG = $(subst :,-,$(PKG_VERS))
-PKG_COMMIT_ID = fc6c7949727ec261cd57fbdb02fa7575d0fd8e61
+PKG_COMMIT_ID = 9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a
 PKG_EXT = tar.gz
 PKG_DIST_PREFIX = RELEASE.$(PKG_RELEASE_TAG)
 PKG_DIST_NAME = $(PKG_DIST_PREFIX).$(PKG_EXT)
@@ -9,16 +9,6 @@ PKG_DIST_SITE = https://github.com/minio/minio/archive
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_DIST_NAME)
 EXTRACT_PATH = $(WORK_DIR)/src/github.com/$(PKG_NAME)
 PKG_DIR = $(PKG_NAME)-$(PKG_DIST_PREFIX)
-
-UNSUPPORTED_ARCHS = $(PPC_ARCHS)
-include ../../mk/spksrc.common.mk
-ifeq ($(findstring $(ARCH),$(ARMv5_ARCHS)),$(ARCH))
-BUILD_DEPENDS = native/go_1.23
-NATIVE_GO = native/go_1.23
-else
-BUILD_DEPENDS = native/go
-NATIVE_GO = native/go
-endif
 
 HOMEPAGE = https://min.io/
 COMMENT  = MinIO is a high performance object storage server compatible with Amazon S3 APIs.

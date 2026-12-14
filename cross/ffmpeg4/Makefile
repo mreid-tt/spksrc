@@ -1,5 +1,6 @@
 PKG_NAME = ffmpeg
-PKG_VERS = 4.4.4
+PKG_VERS = 4.4.8
+PKG_MINOR_VERS = $(firstword $(subst ., ,$(PKG_VERS)))
 PKG_EXT = tar.bz2
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://www.ffmpeg.org/releases
@@ -9,60 +10,69 @@ HOMEPAGE = https://www.ffmpeg.org/
 COMMENT  = FFmpeg is a complete, cross-platform solution to record, convert and stream audio and video. It includes libavcodec - the leading audio/video codec library
 LICENSE  = GPLv2
 
-CONFIGURE_ARGS  = --target-os=linux --cross-prefix=$(TC_PATH)$(TC_PREFIX) --prefix=$(INSTALL_PREFIX)
-CONFIGURE_ARGS += --extra-cflags="-I$(WORK_DIR)/install$(INSTALL_PREFIX)/include"
-CONFIGURE_ARGS += --extra-ldflags="-L$(WORK_DIR)/install$(INSTALL_PREFIX)/lib"
-CONFIGURE_ARGS += --extra-libs="-lxml2 -ldl -lm" --pkg-config=/usr/bin/pkg-config --ranlib=$(RANLIB)
-CONFIGURE_ARGS += --enable-cross-compile --enable-rpath --enable-pic
+include ../../mk/spksrc.common.mk
+
+CONFIGURE_ARGS  = --target-os=linux --prefix=$(INSTALL_PREFIX)
+
+# Every tool named, rather than derived from --cross-prefix, so each follows whichever
+# overlay provides it. as, ld and dep_cc come from cc; --pkg-config is set below.
+CONFIGURE_ARGS += --enable-cross-compile
+CONFIGURE_ARGS += --cc=$(call tc,gcc)
+CONFIGURE_ARGS += --cxx=$(call tc,g++)
+CONFIGURE_ARGS += --ar=$(call tc,ar)
+CONFIGURE_ARGS += --nm=$(call tc,nm)
+CONFIGURE_ARGS += --ranlib=$(call tc,ranlib)
+CONFIGURE_ARGS += --strip=$(call tc,strip)
+CONFIGURE_ARGS += --pkg-config=$(call native,pkg-config)
+CONFIGURE_ARGS += --enable-rpath
+CONFIGURE_ARGS += --enable-pic
 CONFIGURE_ARGS += --enable-shared
-CONFIGURE_ARGS += --enable-gpl --enable-version3
+CONFIGURE_ARGS += --enable-gpl
+CONFIGURE_ARGS += --enable-version3
 CONFIGURE_ARGS += --enable-avresample
-CONFIGURE_ARGS += --disable-debug
 CONFIGURE_ARGS += --disable-static
 CONFIGURE_ARGS += --disable-doc
+ifeq ($(strip $(GCC_DEBUG_INFO)),1)
+  CONFIGURE_ARGS += --enable-debug=3
+  CONFIGURE_ARGS += --disable-stripping
+  CONFIGURE_ARGS += --assert-level=2
+  CONFIGURE_ARGS += --enable-ftrapv
+  CONFIGURE_ARGS += --disable-optimizations
+else
+  CONFIGURE_ARGS += --extra-cflags=-O3
+  CONFIGURE_ARGS += --disable-debug
+  ifneq ($(findstring $(ARCH), $(ARMv5_ARCHS) $(i686_ARCHS)),$(ARCH))
+    ifeq ($(call version_ge,$(TC_GCC),4.9),1)
+      CONFIGURE_ARGS += --enable-lto
+    endif
+  endif
+endif
 
-# Must match $(SPK_REV) from spk/ffmpeg4/Makefile
-CONFIGURE_ARGS += --extra-version=$(shell sed -n 's/^SPK_REV = \(.*\)/\1/p' $(WORK_DIR)/../../../spk/ffmpeg4/Makefile)
+# Must match $(SPK_REV) from spk/ffmpeg$(PKG_MINOR_VERS)/Makefile
+CONFIGURE_ARGS += --extra-version=$(call read_makefile_var,$(WORK_DIR)/../../../spk/ffmpeg$(PKG_MINOR_VERS)/Makefile,SPK_REV)
 
-# Enable Synology specific -hls_seek_time option and other optimizations
+# libavformat/fifo.c holds the tree's only 64-bit atomic. Without C11 <stdatomic.h>
+# (gcc < 4.9) ffmpeg maps it onto __sync_*_8, which 32-bit PowerPC has no instruction for
+# and no library to fall back on -- "undefined reference to `__sync_fetch_and_add_8'".
+# Dropping the two fifo muxers costs those archs nothing else.
+ifeq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))
+ifeq ($(call version_lt,$(TC_GCC),4.9),1)
+CONFIGURE_ARGS += --disable-muxer=fifo
+CONFIGURE_ARGS += --disable-muxer=fifo_test
+endif
+endif
+
+# Enable the Synology VideoStation compatibility code added by the
+# SYNO-* patch series (hls_seek_time, smooth streaming, srt tags, ...)
 CONFIGURE_ARGS += --extra-cflags=-DSYNO_VIDEOSTATION
 
 # Compiler workaround to enable DTS-HD MA stream decoding
 CONFIGURE_ARGS += --extra-cflags=-fno-if-conversion
-# Synology default optimization
-CONFIGURE_ARGS += --extra-cflags=-O3
 # Remove some of the noise while compiling
 CONFIGURE_ARGS += --extra-cflags=-Wno-deprecated-declarations
 
-include ../../mk/spksrc.common.mk
-
-OPTIONAL_DEPENDS  = native/nasm
-OPTIONAL_DEPENDS += cross/chromaprint-fftw
-OPTIONAL_DEPENDS += cross/dav1d
-OPTIONAL_DEPENDS += cross/frei0r
-OPTIONAL_DEPENDS += cross/libass
-OPTIONAL_DEPENDS += cross/libaom
-OPTIONAL_DEPENDS += cross/libvpx
-OPTIONAL_DEPENDS += cross/libzimg
-OPTIONAL_DEPENDS += cross/openh264
-OPTIONAL_DEPENDS += cross/svt-av1
-OPTIONAL_DEPENDS += cross/svt-hevc
-OPTIONAL_DEPENDS += cross/libva
-OPTIONAL_DEPENDS += cross/libva-utils
-OPTIONAL_DEPENDS += cross/intel-vaapi-driver
-OPTIONAL_DEPENDS += cross/intel-media-driver
-OPTIONAL_DEPENDS += cross/intel-mediasdk
-OPTIONAL_DEPENDS += cross/twolame
-OPTIONAL_DEPENDS += cross/x264
-OPTIONAL_DEPENDS += cross/x265
-OPTIONAL_DEPENDS += cross/shine
-
 # Define x86asm
 ifeq ($(findstring $(ARCH),$(i686_ARCHS) $(x64_ARCHS)),$(ARCH))
-BUILD_DEPENDS = native/nasm
-NASM_PATH = $(abspath $(PWD)/../../native/nasm/work-native/install/usr/local/bin)
-ENV += AS=$(NASM_PATH)/nasm
-ENV += PATH=$(NASM_PATH):$$PATH
 CONFIGURE_ARGS += --x86asmexe=nasm
 
 # Allow ASM on aarch64, disable on all others
@@ -70,110 +80,59 @@ else ifneq ($(findstring $(ARCH),$(ARMv8_ARCHS)),$(ARCH))
 CONFIGURE_ARGS += --disable-asm
 endif
 
-DEPENDS += cross/codec2
-CONFIGURE_ARGS += --enable-libcodec2
+# build cario first, otherwise cross/cairo fails to build for x64-6.* arch
+# It does not fail for x64-7.* when cario is prebuilt with videodriver.
+# The failing seems related to parallel builds and occurs since cairo is built with meson
+# due lacking videodriver build include path for cairo.
+# cairo is dependency of harfbuzz, dependency of libass
+DEPENDS = cross/cairo
 
-DEPENDS += cross/libxml2
-CONFIGURE_ARGS += --enable-libxml2
-CONFIGURE_ARGS += --enable-demuxer=dash
+##
+## Optional Dependencies
+##
 
-DEPENDS += cross/fontconfig
-CONFIGURE_ARGS += --enable-libfontconfig
+$(call depend,cross/chromaprint-fftw,--enable-chromaprint)
+$(call depend,cross/codec2,--enable-libcodec2)
+$(call depend,cross/dav1d,--enable-libdav1d)
+$(call depend,cross/flac cross/libtheora,--enable-libtheora)
+$(call depend,cross/fontconfig,--enable-libfontconfig)
+$(call depend,cross/freetype,--enable-libfreetype)
+$(call depend,cross/frei0r,--enable-frei0r)
+$(call depend,cross/fribidi,--enable-libfribidi)
+$(call depend,cross/gnutls,--enable-gnutls)
+$(call depend,cross/lame,--enable-libmp3lame)
+$(call depend,cross/libaom,--enable-libaom)
+$(call depend,cross/libass,--enable-libass)
+$(call depend,cross/libbluray,--enable-libbluray)
+$(call depend,cross/libcaca,--enable-libcaca)
+$(call depend,cross/libdc1394,--enable-libdc1394)
+$(call depend,cross/librabbitmq,--enable-librabbitmq)
+$(call depend,cross/librist,--enable-librist)
+$(call depend,cross/libsrt,--enable-libsrt)
+$(call depend,cross/libvorbis,--enable-libvorbis)
+$(call depend,cross/libvpx,--enable-libvpx)
+$(call depend,cross/libwebp,--enable-libwebp)
+$(call depend,cross/libxml2,--enable-libxml2 --enable-demuxer=dash)
+$(call depend,cross/libzimg,--enable-libzimg)
+$(call depend,cross/libzmq,--enable-libzmq)
+$(call depend,cross/opencore-amr,--enable-libopencore-amrnb --enable-libopencore-amrwb)
+$(call depend,cross/openh264,--enable-libopenh264)
+$(call depend,cross/openjpeg,--enable-libopenjpeg)
+$(call depend,cross/opus,--enable-libopus)
+$(call depend,cross/rubberband,--enable-librubberband)
+$(call depend,cross/shine,--enable-libshine)
+$(call depend,cross/snappy,--enable-libsnappy)
+$(call depend,cross/soxr,--enable-libsoxr)
+$(call depend,cross/speex,--enable-libspeex)
+$(call depend,cross/svt-av1,--enable-libsvtav1)
+$(call depend,cross/svt-hevc,--enable-libsvthevc)
+$(call depend,cross/twolame,--enable-libtwolame)
+$(call depend,cross/x264,--enable-libx264)
+$(call depend,cross/x265,--enable-libx265)
+$(call depend,cross/zvbi,--enable-libzvbi)
 
-DEPENDS += cross/freetype
-CONFIGURE_ARGS += --enable-libfreetype
-
-DEPENDS += cross/fribidi
-CONFIGURE_ARGS += --enable-libfribidi
-
-DEPENDS += cross/openjpeg
-CONFIGURE_ARGS += --enable-libopenjpeg
-
-DEPENDS += cross/lame
-CONFIGURE_ARGS += --enable-libmp3lame
-
-DEPENDS += cross/libbluray
-CONFIGURE_ARGS += --enable-libbluray
-
-DEPENDS += cross/speex
-CONFIGURE_ARGS += --enable-libspeex
-
-DEPENDS += cross/flac
-DEPENDS += cross/libtheora
-CONFIGURE_ARGS += --enable-libtheora
-
-DEPENDS += cross/libcaca
-CONFIGURE_ARGS += --enable-libcaca
-
-DEPENDS += cross/libdc1394
-CONFIGURE_ARGS += --enable-libdc1394
-
-DEPENDS += cross/libvorbis
-CONFIGURE_ARGS += --enable-libvorbis
-
-DEPENDS += cross/libwebp
-CONFIGURE_ARGS += --enable-libwebp
-
-DEPENDS += cross/libzmq
-CONFIGURE_ARGS += --enable-libzmq
-
-DEPENDS += cross/gnutls
-CONFIGURE_ARGS += --enable-gnutls
-
-ifneq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))
-DEPENDS += cross/openh264
-CONFIGURE_ARGS += --enable-libopenh264
-endif
-
-DEPENDS += cross/opus
-CONFIGURE_ARGS += --enable-libopus
-
-DEPENDS += cross/soxr
-CONFIGURE_ARGS += --enable-libsoxr
-
-DEPENDS += cross/opencore-amr
-CONFIGURE_ARGS += --enable-libopencore-amrnb --enable-libopencore-amrwb
-
-DEPENDS += cross/librabbitmq
-CONFIGURE_ARGS += --enable-librabbitmq
-
-DEPENDS += cross/twolame
-CONFIGURE_ARGS += --enable-libtwolame
-
-DEPENDS += cross/zvbi
-CONFIGURE_ARGS += --enable-libzvbi
-
-ifneq ($(findstring $(ARCH),$(OLD_PPC_ARCHS)),$(ARCH))
-DEPENDS += cross/x264
-CONFIGURE_ARGS += --enable-libx264
-
-DEPENDS += cross/x265
-CONFIGURE_ARGS += --enable-libx265
-
-DEPENDS += cross/libvpx
-CONFIGURE_ARGS += --enable-libvpx
-
-DEPENDS += cross/shine
-CONFIGURE_ARGS += --enable-libshine
-
-# end ifneq $(OLD_PPC_ARCHS)
-endif
-
-ifneq ($(findstring $(ARCH),$(ARMv5_ARCHS) $(OLD_PPC_ARCHS)),$(ARCH))
-DEPENDS += cross/chromaprint-fftw
-CONFIGURE_ARGS += --enable-chromaprint
-
-DEPENDS += cross/dav1d
-CONFIGURE_ARGS += --enable-libdav1d
-
-DEPENDS += cross/librist
-CONFIGURE_ARGS += --enable-librist
-
-DEPENDS += cross/libzimg
-CONFIGURE_ARGS += --enable-libzimg
-
-# end ifneq $(ARMv5_ARCHS) $(OLD_PPC_ARCHS)
-endif
+# ffmpeg4 does not support libvmaf >= 3.x
+$(call depend,cross/libvmaf-2.3|cross/libvmaf-1.5,--enable-libvmaf)
 
 #
 # fdk-acc is now considered compatible with (L)GPL.
@@ -183,80 +142,104 @@ endif
 # It was classified as free by Fedora after a review by the legal department at Red Hat.
 # See also: http://wiki.hydrogenaud.io/index.php?title=Fraunhofer_FDK_AAC#FDK_License
 #
-DEPENDS += cross/fdk-aac
-CONFIGURE_ARGS += --enable-libfdk-aac --enable-nonfree
-
-ifeq ($(findstring $(ARCH),alpine comcerto2k monaco $(ARMv8_ARCHS) $(i686_ARCHS) $(x64_ARCHS)),$(ARCH))
-DEPENDS += cross/libaom
-CONFIGURE_ARGS += --enable-libaom
-endif
-
-# Add SVT-AV1 codec to supported ARCH
-ifeq ($(findstring $(ARCH),alpine comcerto2k monaco $(ARMv8_ARCHS) $(x64_ARCHS)),$(ARCH))
-DEPENDS += cross/svt-av1
-CONFIGURE_ARGS += --enable-libsvtav1
-endif
-
-# Add SVT-HEVC codec to x64
-# Patch for support from:
-# https://github.com/OpenVisualCloud/SVT-HEVC/tree/master/ffmpeg_plugin
-ifeq ($(findstring $(ARCH),$(x64_ARCHS)),$(ARCH))
-DEPENDS += cross/svt-hevc
-CONFIGURE_ARGS += --enable-libsvthevc
-endif
+$(call depend,cross/fdk-aac,--enable-libfdk-aac --enable-nonfree)
 
 ##
 ## ARCH SPECIFIC
 ##
 
 ifeq ($(findstring $(ARCH),$(ARMv5_ARCHS)),$(ARCH))
-CONFIGURE_ARGS += --arch=arm --disable-neon
+CONFIGURE_ARGS += --arch=arm
+CONFIGURE_ARGS += --disable-neon
 endif
 
-ifeq ($(findstring $(ARCH),$(ARMv7_ARCHS) $(ARMv7L_ARCHS)),$(ARCH))
-CONFIGURE_ARGS += --arch=arm --enable-neon --enable-thumb --disable-armv6 --disable-armv6t2 --disable-vfp --disable-armv5te
-ifneq ($(findstring $(ARCH),alpine),$(ARCH))
+ifeq ($(findstring $(ARCH),$(ARMv7_ARCHS)),$(ARCH))
+CONFIGURE_ARGS += --arch=arm
+CONFIGURE_ARGS += --enable-neon
+# ARM, not Thumb-2: with this toolchain and these flags, a Thumb-2 build of
+# ffmpeg 8.1.3 segfaults in the native AAC encoder (psy_3gpp_analyze_channel())
+# on an Armada 370 (DS115j, DSM 7.1), and the same source built -marm runs.
+CONFIGURE_ARGS += --disable-thumb
+CONFIGURE_ARGS += --disable-armv5te
+CONFIGURE_ARGS += --disable-armv6
+CONFIGURE_ARGS += --disable-armv6t2
+CONFIGURE_ARGS += --disable-vfp
+ifeq ($(findstring $(ARCH),alpine),$(ARCH))
 CONFIGURE_ARGS += --extra-cflags=-DSYNO_ALPINE_NEON
 endif
 endif
 
-ifeq ($(findstring $(ARCH),$(ARMv8_ARCHS)),$(ARCH))
-CONFIGURE_ARGS += --arch=arm64 --enable-neon --enable-thumb
+# ARMv7L (hi3535): Cortex-A9 but SOFT float -- arm-cortexa9-linux-gnueabi, which is why it
+# has its own arch group instead of sitting with the hard-float ARMv7 ones. NEON uses the
+# VFP register file, so --enable-neon with --disable-vfp was never a coherent pair here.
+ifeq ($(findstring $(ARCH),$(ARMv7L_ARCHS)),$(ARCH))
+CONFIGURE_ARGS += --arch=arm
+CONFIGURE_ARGS += --cpu=cortex-a9
+CONFIGURE_ARGS += --disable-neon
+CONFIGURE_ARGS += --disable-vfp
 endif
 
+ifeq ($(findstring $(ARCH),$(ARMv8_ARCHS)),$(ARCH))
+CONFIGURE_ARGS += --arch=arm64
+CONFIGURE_ARGS += --enable-neon
+# libdrm comes from the videodriver meta
+ifneq ($(VIDEODRV_ON),)
+CONFIGURE_ARGS += --enable-libdrm
+endif
+CONFIGURE_ARGS += --enable-thumb
+CONFIGURE_ARGS += --enable-v4l2-m2m
+endif
+
+# Every PowerPC toolchain here is e500v2 -- ppc853x and qoriq both declare -mcpu=8548
 ifeq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))
 CONFIGURE_ARGS += --arch=ppc
-ifeq ($(findstring $(ARCH),qoriq),$(ARCH))
 CONFIGURE_ARGS += --cpu=e500v2
+CONFIGURE_ARGS += --disable-altivec
+# ppc853x's gcc-4.3.7 does not ship libatomic
+ifeq ($(call version_ge,$(TC_GCC),4.8),1)
 CONFIGURE_ARGS += --extra-libs=-latomic
-else
-CONFIGURE_ARGS += --cpu=e500 --disable-altivec
 endif
-endif
-
-ifeq ($(findstring $(ARCH),$(x64_ARCHS)),$(ARCH))
-DEPENDS += cross/libva cross/libva-utils cross/intel-vaapi-driver cross/intel-media-driver cross/intel-mediasdk
-CONFIGURE_ARGS += --arch=x86_64 --enable-vaapi --enable-libmfx --enable-libdrm
 endif
 
 ifeq ($(findstring $(ARCH),evansport),$(ARCH))
-CONFIGURE_ARGS += --arch=x86 --cpu=atom
+CONFIGURE_ARGS += --arch=x86
+CONFIGURE_ARGS += --cpu=atom
 endif
+
+ifeq ($(findstring $(ARCH),$(x64_ARCHS)),$(ARCH))
+CONFIGURE_ARGS += --arch=x86_64
+
+# The m2m API, not the compiler: configure tests V4L2_BUF_FLAG_LAST, which Linux grew in
+# 4.2. The 3.x toolchains (x64-6.2.4: 3.10) ship headers without it and configure fails.
+ifeq ($(call version_ge, $(TC_KERNEL), 4.2),1)
+CONFIGURE_ARGS += --enable-v4l2-m2m
+endif
+
+# The videodriver meta's own floor: its kernel (spksrc.spk-meta/videodriver.mk)
+ifeq ($(call version_ge, $(TC_KERNEL), 3.10),1)
+
+# libdrm, libva, MediaSDK and the OpenCL/Vulkan set below all come from the videodriver
+# meta; asking for them where it does not exist stops configure at "libmfx not found".
+ifneq ($(VIDEODRV_ON),)
+CONFIGURE_ARGS += --enable-libdrm
+CONFIGURE_ARGS += --enable-vaapi
+
+# libmfx and libvpl cannot be enabled together:
+#   - libmfx (Intel MediaSDK) → Gen6 to Gen11, legacy, maintenance only
+#   - libvpl (oneVPL) → Gen12+, no Synology NAS has that
+CONFIGURE_ARGS += --enable-libmfx
+#CONFIGURE_ARGS += --enable-libvpl
+
+# Enable OpenCL and Vulkan acceleration: where the videodriver meta ships ocl-icd, the
+# Vulkan loader and shaderc -- gcc 8, SPIRV-Tools' <charconv> (videodriver-depends.mk)
+ifeq ($(call version_ge, $(TC_GCC), 8),1)
+#CONFIGURE_ARGS += --enable-libglslang <<-- Uses older API
+CONFIGURE_ARGS += --enable-opencl
+CONFIGURE_ARGS += --enable-vulkan
+endif
+
+endif # ifneq VIDEODRV_ON
+endif # ifeq TC_KERNEL >= 3.10
+endif # ifeq x64_ARCHS
 
 include ../../mk/spksrc.cross-cc.mk
-
-##
-## GCC SPECIFIC
-##
-
-# libass requires harfbuzz which in turns requires c++ from gcc >= 4.8 (88f6281-6.1 = gcc-4.6.4)
-ifeq ($(call version_ge, $(TC_GCC), 4.8),1)
-DEPENDS += cross/libass
-CONFIGURE_ARGS += --enable-libass
-endif
-
-# Newer frei0r requires newer gcc
-ifeq ($(call version_ge, $(TC_GCC), 7.5),1)
-DEPENDS += cross/frei0r
-CONFIGURE_ARGS += --enable-frei0r
-endif

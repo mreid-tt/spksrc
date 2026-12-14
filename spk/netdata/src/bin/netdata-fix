@@ -1,0 +1,37 @@
+#!/bin/sh
+PKG_NAME="netdata"
+PKG_DIR="/var/packages/${PKG_NAME}"
+FIX="${PKG_DIR}/scripts/scheduled_task_bootup"
+ACTION=boot
+
+case "${1:-}" in
+    "") ;;
+    --restart) ACTION=restart ;;
+    *)
+        echo "usage: $0 [--restart]" >&2
+        exit 2
+        ;;
+esac
+[ "$#" -le 1 ] || { echo "usage: $0 [--restart]" >&2; exit 2; }
+
+if ! sudo -n true 2>/dev/null; then
+    echo "This operation requires administrator privileges."
+    echo "Enter your DSM password when prompted."
+fi
+
+if [ ! -f "${FIX}" ]; then
+    echo "Error: ${FIX} not found. Reinstall Netdata and try again." >&2
+    exit 1
+fi
+
+echo "Applying Netdata root helper permissions..."
+if ! sudo /bin/sh "${FIX}" "${ACTION}"; then
+    echo "Error: failed to apply Netdata root helper permissions. See /var/log/packages/netdata.log." >&2
+    exit 1
+fi
+
+if [ "${ACTION}" = restart ]; then
+    echo "Netdata helper permissions applied and a restart requested."
+else
+    echo "Netdata helper permissions applied. The package was restarted if its modes changed."
+fi

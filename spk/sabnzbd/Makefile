@@ -1,19 +1,19 @@
 SPK_NAME = sabnzbd
-SPK_VERS = 4.5.4
-SPK_REV = 79
+SPK_VERS = 5.1.3
+SPK_REV = 85
 SPK_ICON = src/sabnzbd.png
 
-PYTHON_PACKAGE = python312
+PYTHON_PACKAGE = python314
 
-DEPENDS = cross/ionice cross/coreutils cross/par2cmdline-turbo cross/7zz cross/sabnzbd
-OPTIONAL_DEPENDS = cross/unrar7 cross/unrar
+DEPENDS  = cross/ionice
+DEPENDS += cross/coreutils
+DEPENDS += cross/par2cmdline-turbo
+DEPENDS += cross/7zz
+DEPENDS += cross/sabnzbd
+DEPENDS += cross/unrar
 
-# python311 not supported
-UNSUPPORTED_ARCHS = $(OLD_PPC_ARCHS)
-# unrar not supported
-UNSUPPORTED_ARCHS += $(ARMv5_ARCHS)
-
-SPK_DEPENDS = $(PYTHON_PACKAGE)
+# Ensure C++17 compatibility -- sabctools >= 9.0.0 -> -std=c++17 >= gcc-7
+MIN_GCC_VERSION = 7
 
 WHEELS = src/requirements-crossenv.txt src/requirements-pure.txt
 
@@ -23,7 +23,7 @@ DESCRIPTION_FRE = SABnzbd rend Usenet aussi simple et automatisé que possible. 
 DESCRIPTION_SPN = SABnzbd hace que Usenet sea lo más simple posible, automatizando todo lo que se puede. Todo lo que tienes que hacer es agregar un archivo .nzb. SABnzbd empieza desde ahí. Tus archivos serán automáticamente descargados, verificados, reparados, descomprimidos y archivados.
 DISPLAY_NAME = SABnzbd
 STARTABLE = yes
-CHANGELOG = "1. Update to SABnzbd 4.5.4."
+CHANGELOG = "1. Fix a crash on access to the web interface on Armada 370 and Armada XP models (DS115j, DS213j, ...): the Rust modules (orjson, cryptography) are rebuilt with Rust 1.100. <br/>2. Update unrar to 7.3.2 (6.2.12 where the toolchain is older than gcc 5)."
 
 HOMEPAGE  = https://sabnzbd.org
 LICENSE   = GPL
@@ -40,31 +40,33 @@ SERVICE_PORT_TITLE = $(DISPLAY_NAME)
 ADMIN_PORT = $(SERVICE_PORT)
 
 include ../../mk/spksrc.common.mk
-ifeq ($(call version_lt, $(TCVERSION), 7.0),1)
-DEPENDS += cross/unrar
-else ifeq ($(findstring $(ARCH),comcerto2k),$(ARCH))
-DEPENDS += cross/unrar
-else
-DEPENDS += cross/unrar7
-endif
 
 POST_STRIP_TARGET = sabnzbd_extra_install
 
 SPK_COMMANDS = bin/7zz
 
 # [cryptography]
+# Version = 45.0.0 requires rustc >= 1.74.0 (qoriq)
+# Version = 47.0.0 requires rustc >= 1.83.0
 DEPENDS += cross/openssl3
+ifeq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))
+WHEELS += cryptography==46.0.7
+else
+WHEELS += cryptography==48.0.1
+endif
 
 # [orjson]
 # Version = 3.11.1 requires rustc >= 1.82 (qoriq)
 # Version = 3.11.2 requires rustc >= 1.85
+# Version = 3.11.6 requires rustc >= 1.89
+# Version = 3.11.9 requires rustc >= 1.95
 ifeq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))
 WHEELS += orjson==3.11.1
 else
-WHEELS += orjson==3.11.3
+WHEELS += orjson==3.11.9
 endif
 
-include ../../mk/spksrc.python.mk
+include ../../mk/spksrc.spk-meta.mk
 
 # prefer native python tools (pip, maturin, ...) used for orjson
 ENV += PATH=$(realpath $(WORK_DIR)/../../../native/$(PYTHON_PACKAGE)/work-native/install/usr/local/bin):$(PATH)

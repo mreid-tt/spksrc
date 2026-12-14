@@ -1,68 +1,67 @@
 PKG_NAME = znc
-PKG_VERS = 1.10.1
+PKG_VERS = 1.10.3
 PKG_EXT = tar.gz
-PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
-# use synocommunity "abandoned sources" 
-# original site https://znc.in/releases/archive does not work
-PKG_DIST_SITE = https://github.com/SynoCommunity/spksrc/releases/download/sources
-PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
+# From git, at tag znc-$(PKG_VERS): znc.in has been flaky (its TLS
+# certificate expired on 2026-07-14) and the mirrors that carried its tarball came and
+# went. GitHub's own archive leaves the submodules empty, so they are added from the
+# commits the tag pins: Csocket is needed to build, cctz for timezones. The release
+# tarball's pregenerated modpython sources are not in git; the host's SWIG (>= 4.0.1)
+# generates them instead.
+PKG_GIT_TAG = znc-$(PKG_VERS)
+PKG_GIT_SUBMODULES = third_party/Csocket third_party/cctz
+PKG_DOWNLOAD_METHOD = git
+PKG_DIST_SITE = https://github.com/znc/znc.git
+PKG_DIST_FILE = $(PKG_NAME)-git$(PKG_GIT_TAG).$(PKG_EXT)
+PKG_DIR = $(PKG_NAME)-git$(PKG_GIT_TAG)
 
 # Ensure C++17 compatibility
-REQUIRED_MIN_DSM = 7.0
-UNSUPPORTED_ARCHS = comcerto2k
-REQUIRED_MIN_SRM = 1.3
+MIN_GCC_VERSION = 7
 
 HOMEPAGE = https://wiki.znc.in/
 COMMENT  = Advanced IRC bouncer
 LICENSE  = Apache 2.0
 
 ifeq ($(strip $(PYTHON_PACKAGE)),)
-BUILD_DEPENDS = cross/python312
+BUILD_DEPENDS = cross/python314
 endif
-CMAKE_ARGS += -DWANT_PYTHON=true
+
+CONFIGURE_ARGS += -DWANT_PYTHON=true
 DEPENDS = cross/zlib
 
 DEPENDS += cross/openssl3
-CMAKE_ARGS += -DWANT_OPENSSL=true
+CONFIGURE_ARGS += -DWANT_OPENSSL=true
 
 DEPENDS += cross/libicu
-CMAKE_ARGS += -DWANT_ICU=true
+CONFIGURE_ARGS += -DWANT_ICU=true
 
 DEPENDS += cross/argon2
-CMAKE_ARGS += -DWANT_ARGON=true
+CONFIGURE_ARGS += -DWANT_ARGON=true
 
 DEPENDS += cross/cyrus-sasl
-CMAKE_ARGS += -DWANT_CYRUS=true
+CONFIGURE_ARGS += -DWANT_CYRUS=true
 
 # Boost mandatory for i18n and
 # can only be built from spk
 ifneq ($(strip $(BOOST_BUILD_PATH)),)
-CMAKE_ARGS += -DWANT_I18N=true
+CONFIGURE_ARGS += -DWANT_I18N=true
 endif
 
-CMAKE_ARGS += -DWANT_SYSTEMD=false
-CMAKE_ARGS += -DWANT_TCL=false
-CMAKE_ARGS += -DWANT_PERL=false
-ifneq ($(wildcard $(OPENSSL_STAGING_PREFIX)),)
-CMAKE_ARGS += -DOPENSSL_INCLUDE_DIR=$(OPENSSL_STAGING_PREFIX)/include
-CMAKE_ARGS += -DOPENSSL_SSL_LIBRARY=$(OPENSSL_STAGING_PREFIX)/lib/libssl.so
-CMAKE_ARGS += -DOPENSSL_CRYPTO_LIBRARY=$(OPENSSL_STAGING_PREFIX)/lib/libcrypto.so
-endif
+CONFIGURE_ARGS += -DWANT_SYSTEMD=false
+CONFIGURE_ARGS += -DWANT_TCL=false
+CONFIGURE_ARGS += -DWANT_PERL=false
 
 # For ZNC to build using github-action, enforce adding Python & OpenSSL include directories
-ADDITIONAL_CPPFLAGS += -I$(PYTHON_STAGING_PREFIX)/include/python3.$(subst python3,,$(PYTHON_PACKAGE))
-ADDITIONAL_CPPFLAGS += -I$(OPENSSL_STAGING_PREFIX)/include/openssl
+ADDITIONAL_CPPFLAGS += -I$(PYTHON_STAGING_INSTALL_PREFIX)/include/python3.$(subst python3,,$(PYTHON_PACKAGE))
+ADDITIONAL_CPPFLAGS += -I$(OPENSSL_STAGING_INSTALL_PREFIX)/include/openssl
 
 ifneq ($(wildcard modules/*),)
 POST_INSTALL_TARGET = znc_post_install
 endif
 
-# Although ZNC uses CMake, its modules are built via znc-buildmod,
-# which requires CC/CXX (tc_vars.autotools.mk) and *FLAGS (tc_vars.flags.mk)
-# to be present in the environment.
-DEFAULT_ENV  = cmake
-DEFAULT_ENV += autotools
-DEFAULT_ENV += flags
+# Although ZNC uses CMake, its modules are built via znc-buildmod, which requires
+# CC/CXX (tc_vars.autotools.mk) and *FLAGS (tc_vars.flags.mk) in the environment.
+# BUILD_SYSTEM stays cmake, set by env-cmake.mk; only the fragments are extra.
+TC_VARS_ENV += autotools flags
 
 include ../../mk/spksrc.cross-cmake.mk
 
@@ -94,11 +93,11 @@ znc_update_modules:
 .PHONY: znc_post_install
 znc_post_install:
 	@$(MSG) "Building extra modules"
-	@$(MSG) CMAKE_BUILD_DIR: $(CMAKE_BUILD_DIR)/znc-buildmod
-	@chmod +x $(CMAKE_BUILD_DIR)/znc-buildmod
+	@$(MSG) BUILD_DIR: $(BUILD_DIR)/znc-buildmod
+	@chmod +x $(BUILD_DIR)/znc-buildmod
 	@rm -fr $(WORK_DIR)/modules
 	@cp -R modules $(WORK_DIR)/
 	@$(RUN) sed -i 's|$(INSTALL_PREFIX)|$(STAGING_INSTALL_PREFIX)|g' $(STAGING_INSTALL_PREFIX)/share/znc/cmake/znc_internal.cmake
-	cd $(WORK_DIR)/modules && env $(ENV) sh -c 'CMAKE_PREFIX_PATH=$(STAGING_INSTALL_PREFIX) $(CMAKE_BUILD_DIR)/znc-buildmod $(EXTRA_MODULES)'
+	cd $(WORK_DIR)/modules && env $(ENV) sh -c 'CMAKE_PREFIX_PATH=$(STAGING_INSTALL_PREFIX) $(BUILD_DIR)/znc-buildmod $(EXTRA_MODULES)'
 	@$(RUN) sed -i 's|$(STAGING_INSTALL_PREFIX)|$(INSTALL_PREFIX)|g' $(STAGING_INSTALL_PREFIX)/share/znc/cmake/znc_internal.cmake
 	@install -m 644 $(WORK_DIR)/modules/*.so $(STAGING_INSTALL_PREFIX)/lib/znc/

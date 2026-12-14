@@ -1,15 +1,7 @@
-PKG_NAME = binutils-main
+PKG_NAME = binutils-virtual
 
-OPTIONAL_DEPENDS  = cross/binutils-latest
-OPTIONAL_DEPENDS += cross/binutils-2.41
-OPTIONAL_DEPENDS += cross/binutils-2.32
+include ../../mk/spksrc.common.mk
 
-include ../../mk/spksrc.main-depends.mk
+$(call depend,cross/binutils-latest|cross/binutils-2.41|cross/binutils-2.32)
 
-ifeq ($(call version_lt, $(TC_GCC), 4.4),1)
-DEPENDS = cross/binutils-2.32
-else ifeq ($(call version_lt, $(TC_GCC), 4.8.1),1)
-DEPENDS = cross/binutils-2.41
-else
-DEPENDS = cross/binutils-latest
-endif
+include ../../mk/spksrc.cross-virtual.mk

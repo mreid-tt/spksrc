@@ -1,17 +1,7 @@
-PKG_NAME = attr
-PKG_VERS = 2.5.2
-PKG_EXT = tar.xz
-PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
-PKG_DIST_SITE = https://download.savannah.gnu.org/releases/attr
-PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
+PKG_NAME = attr-virtual
 
-DEPENDS =
+include ../../mk/spksrc.common.mk
 
-HOMEPAGE = https://savannah.nongnu.org/projects/attr/
-COMMENT  = Commands for Manipulating Filesystem Extended Attributes.
-LICENSE  = GPLv2+
+$(call depend,cross/attr-latest|cross/attr-2.5)
 
-GNU_CONFIGURE = 1
-CONFIGURE_ARGS = --disable-static
-
-include ../../mk/spksrc.cross-cc.mk
+include ../../mk/spksrc.cross-virtual.mk

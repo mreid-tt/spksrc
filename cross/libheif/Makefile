@@ -1,15 +1,7 @@
-PKG_NAME = libheif-main
+PKG_NAME = libheif-virtual
 
-OPTIONAL_DEPENDS  = cross/libheif-latest
-OPTIONAL_DEPENDS += cross/libheif-1.18
+include ../../mk/spksrc.common.mk
 
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(OLD_PPC_ARCHS)
+$(call depend,cross/libheif-latest|cross/libheif-1.20|cross/libheif-1.18)
 
-include ../../mk/spksrc.main-depends.mk
-
-# support for C++20
-ifeq ($(call version_ge, $(TC_GCC), 8.5),1)
-DEPENDS = cross/libheif-latest
-else
-DEPENDS = cross/libheif-1.18
-endif
+include ../../mk/spksrc.cross-virtual.mk

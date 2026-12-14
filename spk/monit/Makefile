@@ -1,28 +1,26 @@
 SPK_NAME = monit
-SPK_VERS = 5.34.4
-SPK_REV = 11
+SPK_VERS = 6.0.0
+SPK_REV = 13
 SPK_ICON = src/monit.png
 DSM_UI_DIR = app
 
 DEPENDS = cross/monit
 
-UNSUPPORTED_ARCHS = $(PPC_ARCHS)
-
-BETA = 1
-
 MAINTAINER = SynoCommunity
 DESCRIPTION = Monit is a small Open Source utility for managing and monitoring Unix systems. Monit conducts automatic maintenance and repair and can execute meaningful causal actions in error situations.
 DISPLAY_NAME = Monit
-CHANGELOG = "1. Update monit to v5.34.4 <br/>2. Update OpenSSL to v3.1.7."
+CHANGELOG = "Update Monit to v6.0.0."
 
 HOMEPAGE = https://mmonit.com/monit
 LICENSE  = AGPLv3
 
-STARTABLE = yes
 WIZARDS_DIR = src/wizard
 
+STARTABLE = yes
 SERVICE_USER = auto
 SERVICE_SETUP = src/service-setup.sh
+
+DSM_UI_CONFIG = src/app/config
 FWPORTS = src/monit.sc
 ADMIN_PORT = 2812
 

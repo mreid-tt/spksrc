@@ -1,5 +1,5 @@
 PKG_NAME = diesel
-PKG_VERS = 2.2.12
+PKG_VERS = 2.3.14
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/diesel-rs/diesel/archive
@@ -8,8 +8,13 @@ PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS += cross/mariadb-connector-c
 
-# powerpc archs (except qoriq) are not supported
-UNSUPPORTED_ARCHS += $(OLD_PPC_ARCHS)
+# cross/mariadb-connector-c falls back to 3.3.11, which needs gcc 4.6:
+#   plugins/pvio/pvio_socket.c:186: error: missing initializer (-Werror)
+MIN_GCC_VERSION = 4.6
+
+# a transitive crate needs edition 2024, which cargo parses from 1.85:
+#   feature `edition2024` is required ... not stabilized in this version of Cargo
+MIN_RUSTC_VERSION = 1.86
 
 HOMEPAGE = https://diesel.rs/
 COMMENT  = A safe, extensible ORM and Query Builder for Rust.
@@ -37,7 +42,7 @@ include ../../mk/spksrc.cross-rust.mk
 # pass mysql client version (needed by mysqlclient-sys crate)
 # Use same conditional as mariadb-connector-c to select correct version
 ifeq ($(call version_ge, $(TC_GCC), 5),1)
-ENV += MYSQLCLIENT_VERSION=$(shell sed -n 's/^PKG_VERS = //p' $(BASEDIR)cross/mariadb-connector-c-latest/Makefile)
+ENV += MYSQLCLIENT_VERSION=$(shell sed -n 's/^PKG_VERS = //p' $(BASEDIR)/cross/mariadb-connector-c-latest/Makefile)
 else
-ENV += MYSQLCLIENT_VERSION=$(shell sed -n 's/^PKG_VERS = //p' $(BASEDIR)cross/mariadb-connector-c-3.3.11/Makefile)
+ENV += MYSQLCLIENT_VERSION=$(shell sed -n 's/^PKG_VERS = //p' $(BASEDIR)/cross/mariadb-connector-c-3.3.11/Makefile)
 endif

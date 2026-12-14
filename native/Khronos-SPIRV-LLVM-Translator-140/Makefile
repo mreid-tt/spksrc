@@ -1,6 +1,6 @@
 PKG_NAME = SPIRV-LLVM-Translator
 PKG_LLVM_MAJ = 14
-PKG_VERS = $(PKG_LLVM_MAJ).0.15
+PKG_VERS = $(PKG_LLVM_MAJ).0.18
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/KhronosGroup/SPIRV-LLVM-Translator/archive/refs/tags
@@ -38,9 +38,9 @@ llvm_spirv_post_extract_target:
 # -----------------------------------------------------------------------------
 # CMake arguments
 # -----------------------------------------------------------------------------
-CMAKE_ARGS += -DLLVM_DIR=$(STAGING_INSTALL_PREFIX)/lib/cmake/llvm
-CMAKE_ARGS += -DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=$(STAGING_INSTALL_PREFIX)/include
-CMAKE_ARGS += -DBUILD_SHARED_LIBS=ON
+CONFIGURE_ARGS += -DLLVM_DIR=$(STAGING_INSTALL_PREFIX)/lib/cmake/llvm
+CONFIGURE_ARGS += -DLLVM_EXTERNAL_SPIRV_HEADERS_SOURCE_DIR=$(STAGING_INSTALL_PREFIX)/include
+CONFIGURE_ARGS += -DBUILD_SHARED_LIBS=ON
 
 # Remove build warnings
 NATIVE_CXXFLAGS = -Wno-maybe-uninitialized

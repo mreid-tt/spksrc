@@ -1,21 +1,17 @@
 SPK_NAME = flexget
-SPK_VERS = 3.16.3
-SPK_REV = 17
+SPK_VERS = 3.22.16
+SPK_REV = 19
 SPK_ICON = src/flexget.png
 
-# Python 3.12 not supported for:
-UNSUPPORTED_ARCHS = $(OLD_PPC_ARCHS) $(ARMv5_ARCHS)
-# Pendulum not supported for:
-UNSUPPORTED_ARCHS += $(ARMv7L_ARCHS)
-
-PYTHON_PACKAGE = python312
-SPK_DEPENDS = "$(PYTHON_PACKAGE)"
+PYTHON_PACKAGE = python314
 WHEELS = src/requirements-crossenv.txt src/requirements-pure.txt
+# Require python314 SPK that ships built-in _zstd module
+SPK_DEPENDS = "python314>=3.14.5-4"
 
 MAINTAINER = SynoCommunity
 DESCRIPTION = FlexGet is a multipurpose automation tool for content like torrents, nzbs, podcasts, comics, series, movies, etc. It can use different kinds of sources like RSS-feeds, html pages, csv files, search engines and there are even plugins for sites that do not provide any kind of useful feeds.
 DISPLAY_NAME = FlexGet
-CHANGELOG = "1. Update FlexGet to v3.16.3."
+CHANGELOG = "Update FlexGet to v3.22.16."
 STARTABLE = yes
 
 HOMEPAGE = https://flexget.com/
@@ -37,22 +33,41 @@ USE_ALTERNATE_TMPDIR = 1
 
 SPK_USR_LOCAL_LINKS = bin:env/bin/flexget bin:env/bin/flexget-headless
 
+include ../../mk/spksrc.common.mk
+
+# pydantic-core 2.50.5 requires rustc 1.88
+MIN_RUSTC_VERSION = 1.88
+
+# The Rust wheels need the binutils 2.30 overlay for the Rust link.
+MIN_RUSTC_BINUTILS_VERSION = 2.30
+
+# [brotli]
+# GCC < 5.0 (DSM 6.2.4) does not support the 'model' attribute directive
+# and requires -std=c99 for C99-style for-loop declarations
+ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
+WHEELS_CFLAGS += [brotli] -std=gnu99 -Wno-attributes
+endif
+
+# [cryptography]
+# cryptography 50 builds through maturin and needs the versioned Python include path
+DEPENDS += cross/openssl3
+WHEELS_CFLAGS += [cryptography] -I$(PYTHON_STAGING_INSTALL_PREFIX)/$(PYTHON_INC_DIR)
+
+# [curl-cffi]
+DEPENDS += python/curl-cffi
+
 # [Pendulum]
 DEPENDS += python/pendulum
+
+# [psutil]
+ifeq ($(call version_lt, $(TC_GCC), 5.0),1)
+WHEELS_CFLAGS += [psutil] -std=c99
+endif
 
 # [PyYAML]
 DEPENDS += cross/libyaml
 
-include ../../mk/spksrc.python.mk
-
-# [greenlet]
-# sqlalchemy has requirement "greenlet >=1", so it is ok to build older version with older toolchains
-ifeq ($(call version_ge, $(TC_GCC), 5.0),1)
-WHEELS += src/requirements-crossenv-greenlet-v3.txt
-else
-WHEELS += src/requirements-crossenv-greenlet-v3-gcc4.txt
-WHEELS_CPPFLAGS += [greenlet] -std=c++11 -fpermissive
-endif
+include ../../mk/spksrc.spk-meta.mk
 
 .PHONY: flexget_extra_install
 flexget_extra_install:

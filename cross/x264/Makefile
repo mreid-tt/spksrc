@@ -1,9 +1,11 @@
 PKG_NAME = x264
 PKG_VERS = 20250608-stable
 PKG_EXT = tar.gz
-PKG_GIT_HASH = b35605ace3ddf7c1a5d67a2eb553f034aef41d55
-PKG_DIST_NAME = $(PKG_NAME)-master.$(PKG_EXT)
-PKG_DIST_SITE = https://code.videolan.org/videolan/x264/-/archive/$(PKG_GIT_HASH)
+PKG_GIT_HASH = 0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee
+# The GitHub mirror of code.videolan.org, byte-identical archive: code.videolan.org
+# answers CI runners with an Anubis page instead of the archive
+PKG_DIST_NAME = $(PKG_GIT_HASH).$(PKG_EXT)
+PKG_DIST_SITE = https://github.com/mirror/x264/archive
 PKG_DIST_FILE = $(PKG_NAME)-git$(PKG_GIT_HASH).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-$(PKG_GIT_HASH)
 
@@ -13,13 +15,19 @@ HOMEPAGE = https://www.videolan.org/developers/x264.html
 COMMENT  = x264 is a free software library and application for encoding video streams into the H.264/MPEG-4 AVC forma
 LICENSE  = GPLv2
 
+# Needs gcc >= 4.6: the configure endian probe trips -Werror=attributes under gcc 4.3.7.
+MIN_GCC_VERSION = 4.6
+
 GNU_CONFIGURE = 1
 
 CONFIGURE_ARGS  = --enable-shared
 CONFIGURE_ARGS += --enable-pic
 CONFIGURE_ARGS += --disable-opencl
 CONFIGURE_ARGS += --prefix=$(INSTALL_PREFIX)
-CONFIGURE_ARGS += --cross-prefix=$(TC_PATH)$(TC_PREFIX)
+# x264 reads every tool from the environment -- CC="${CC-${cross_prefix}gcc}" -- so each
+# follows whichever overlay provides it, and no --cross-prefix is needed.
+ENV += CC=$(call tc,gcc) AR=$(call tc,ar) NM=$(call tc,nm)
+ENV += RANLIB=$(call tc,ranlib) STRIP=$(call tc,strip)
 
 include ../../mk/spksrc.cross-cc.mk
 
@@ -35,7 +43,7 @@ CONFIGURE_ARGS += --host=aarch64-linux
 # .s is raw assembly passed to as
 # .S is assembly which expects to be preprocessed by a cpp then fed to assembler
 # More info: https://code.videolan.org/videolan/x264/-/issues/61
-ENV += AS=$(abspath $(PWD)/../../toolchain/syno-$(ARCH)-$(TCVERSION)/work/$(TC_TARGET)/bin/$(TC_PREFIX)gcc)
+ENV += AS=$(call tc,gcc)
 endif
 
 ifeq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))

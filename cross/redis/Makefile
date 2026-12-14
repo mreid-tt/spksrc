@@ -1,5 +1,5 @@
 PKG_NAME = redis
-PKG_VERS = 7.4.5
+PKG_VERS = 8.12.0
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://download.redis.io/releases
@@ -7,14 +7,15 @@ PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS =
 
-# Unable to determine atomic operations for your platform
-UNSUPPORTED_ARCHS = $(OLD_PPC_ARCHS) $(ARMv5_ARCHS)
+# 8.12's bundled hdr_histogram needs GCC 4.8; GCC 4.7 x86 builds fail
+# on its SSE intrinsics/builtins.
+MIN_GCC_VERSION = 4.8
 
 HOMEPAGE = https://redis.io
 COMMENT  = Redis is an open source, advanced key-value store. It is often referred to as a data structure server since keys can contain strings, hashes, lists, sets and sorted sets.
-LICENSE  = BSD
+LICENSE  = RSALv2 / SSPLv1 / AGPLv3
 
-include ../../mk/spksrc.archs.mk
+include ../../mk/spksrc.common.mk
 
 # Link to atomic library for QorIQ architecture
 ifneq ($(findstring $(ARCH),qoriq),)
@@ -23,9 +24,12 @@ else
 CONFIGURE_TARGET = nop
 endif
 
-INSTALL_MAKE_OPTIONS = install PREFIX=$(STAGING_INSTALL_PREFIX)
+# Redis 8.12 builds bundled modules by default. Pass none to both build and
+# install/deploy so this package ships the server core only.
+INSTALL_ARGS = install none PREFIX=$(STAGING_INSTALL_PREFIX)
+COMPILE_ARGS += build none
 
-# use jemalloc for intel archs
+# Use jemalloc on Intel architectures.
 ifeq ($(findstring $(ARCH),$(x64_ARCHS) $(i686_ARCHS)),$(ARCH))
 ENV += USE_JEMALLOC=yes
 else

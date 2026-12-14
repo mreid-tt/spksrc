@@ -19,7 +19,8 @@ HOMEPAGE = https://github.com/intel/opencl-clang
 COMMENT  = opencl-clang is a thin wrapper library around clang. The library has OpenCL-oriented API and is capable to compile OpenCL C kernels to SPIR-V modules.
 LICENSE  = Apache License v2.0 with LLVM Exceptions
 
-REQUIRED_MIN_DSM = 7
+# Needs gcc >= 5: C++14, which gcc 4.9 does not fully implement
+MIN_GCC_VERSION = 5
 UNSUPPORTED_ARCHS = $(ARM_ARCHS) $(PPC_ARCHS) $(i686_ARCHS)
 
 # -----------------------------------------------------------------------------
@@ -48,22 +49,17 @@ opencl-clang_post_extract_target:
 # -----------------------------------------------------------------------------
 # CMake arguments
 # -----------------------------------------------------------------------------
-CMAKE_ARGS += -DLLVM_DIR=$(STAGING_INSTALL_PREFIX)/lib/cmake/llvm
-CMAKE_ARGS += -DOPENCL_CLANG_BUILD_EXTERNAL=ON
-CMAKE_ARGS += -DLLVMSPIRV_INCLUDED_IN_LLVM=OFF
-CMAKE_ARGS += -DSPIRV_TRANSLATOR_DIR=$(STAGING_INSTALL_PREFIX)
+CONFIGURE_ARGS += -DLLVM_DIR=$(STAGING_INSTALL_PREFIX)/lib/cmake/llvm
+CONFIGURE_ARGS += -DOPENCL_CLANG_BUILD_EXTERNAL=ON
+CONFIGURE_ARGS += -DLLVMSPIRV_INCLUDED_IN_LLVM=OFF
+CONFIGURE_ARGS += -DSPIRV_TRANSLATOR_DIR=$(STAGING_INSTALL_PREFIX)
 
 # Use native LLVM tools to avoid circular dependencies
-CMAKE_ARGS += -DLLVM_TABLEGEN_EXE=$(LLVM_BIN_DIR)/llvm-tblgen
-CMAKE_ARGS += -DCLANG_COMMAND=$(LLVM_BIN_DIR)/clang
+CONFIGURE_ARGS += -DLLVM_TABLEGEN_EXE=$(LLVM_BIN_DIR)/llvm-tblgen
+CONFIGURE_ARGS += -DCLANG_COMMAND=$(LLVM_BIN_DIR)/clang
 
 # [intel-opencl-clang-140]
-CMAKE_ARGS += -DAPPLY_PATCHES='OFF'
-
-# -----------------------------------------------------------------------------
-# Reduce build-time binary size
-# -----------------------------------------------------------------------------
-GCC_NO_DEBUG_INFO = 1
+CONFIGURE_ARGS += -DAPPLY_PATCHES='OFF'
 
 # -----------------------------------------------------------------------------
 # Include the common cross-cmake rules

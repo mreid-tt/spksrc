@@ -1,25 +1,7 @@
-PKG_NAME = pango
-PKG_VERS = 1.50.9
-PKG_EXT = tar.xz
-PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
-PKG_DIST_SITE = https://download.gnome.org/sources/pango/$(word 1,$(subst ., ,$(PKG_VERS))).$(word 2,$(subst ., ,$(PKG_VERS)))
-PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
-PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
+PKG_NAME = pango-virtual
 
-DEPENDS = cross/fontconfig cross/cairo cross/glib
-# avoid build of fribidi as subproject of pango
-DEPENDS += cross/fribidi
-DEPENDS += cross/harfbuzz
+include ../../mk/spksrc.common.mk
 
-# harfbuzz
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(OLD_PPC_ARCHS)
-UNSUPPORTED_ARCHS_TCVERSION = x86-5.2
+$(call depend,cross/pango-latest|cross/pango-1.50)
 
-HOMEPAGE = https://pango.gnome.org/
-COMMENT  = Pango is a library for layout and rendering of text, with an emphasis on internationalization.
-LICENSE  = GPLv2
-
-# let it find glib-mkenums
-ENV += "PATH=$(PATH):$(STAGING_INSTALL_PREFIX)/bin"
-
-include ../../mk/spksrc.cross-meson.mk
+include ../../mk/spksrc.cross-virtual.mk

@@ -1,24 +1,34 @@
 PKG_NAME = mympd
-PKG_VERS = 14.1.0
+PKG_VERS = 26.1.3
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/jcorporation/myMPD/archive
 PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = myMPD-$(PKG_VERS)
 
-DEPENDS = cross/libmpdclient cross/openssl3 cross/pcre2 cross/libid3tag
+DEPENDS = cross/flac cross/libmpdclient cross/openssl3 cross/pcre2 cross/libid3tag cross/utf8proc cross/lua
+BUILD_DEPENDS = native/lua
+LUA_NATIVE_PATH = $(abspath $(PWD)/../../native/lua/work-native/install/bin)
+ENV += PATH=$(LUA_NATIVE_PATH):$$PATH
 
-REQUIRED_MIN_DSM = 7.0
-UNSUPPORTED_ARCHS = comcerto2k
-REQUIRED_MIN_SRM = 1.3
+# cmake drops the -std=gnu17 it asks for when gcc cannot take it, leaving the
+# compiler default, which is gnu90 below gcc 5:
+#   dist/mongoose/mongoose.c:1: C++ style comments are not allowed in ISO C90
+MIN_GCC_VERSION = 5
 
 HOMEPAGE = https://jcorporation.github.io/
 COMMENT  = myMPD is a standalone and mobile friendly web mpd client with a tiny footprint and advanced features.
 LICENSE  = GPLv3
-# myMPD was originally a fork of ympd, but it has evolved into a much more comprehensive MPD client.
 
-CMAKE_USE_TOOLCHAIN_FILE = NO
 CMAKE_USE_NINJA = 0
+CONFIGURE_ARGS += -DLUA_INCLUDE_DIR:PATH=$(INSTALL_DIR)$(INSTALL_PREFIX)/include
+CONFIGURE_ARGS += -DLUA_LIBRARY:FILEPATH=$(INSTALL_DIR)$(INSTALL_PREFIX)/lib/liblua.so
+CONFIGURE_ARGS += -DMYMPD_DOC=OFF
+CONFIGURE_ARGS += -DMYMPD_DOC_HTML=OFF
+CONFIGURE_ARGS += -DMYMPD_MANPAGES=OFF
+CONFIGURE_ARGS += -DMYMPD_STARTUP_SCRIPT=OFF
+CONFIGURE_ARGS += -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+CONFIGURE_ARGS += -DMATH_LIB:STRING=m
 
 POST_INSTALL_TARGET = mympd_post_install
 
@@ -27,9 +37,7 @@ include ../../mk/spksrc.cross-cmake.mk
 .PHONY: mympd_post_install
 mympd_post_install:
 	@$(MSG) Install additional libraries...
-	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/libmympdclient/liblibmympdclient.so   $(STAGING_INSTALL_PREFIX)/lib/
-	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/mjson/libmjson.so                     $(STAGING_INSTALL_PREFIX)/lib/
-	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/mongoose/libmongoose.so               $(STAGING_INSTALL_PREFIX)/lib/
-	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/mpack/libmpack.so                     $(STAGING_INSTALL_PREFIX)/lib/
-	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/rax/librax.so                         $(STAGING_INSTALL_PREFIX)/lib/
-	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/sds/libsds.so                         $(STAGING_INSTALL_PREFIX)/lib/
+	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/mongoose/libmongoose.so $(STAGING_INSTALL_PREFIX)/lib/
+	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/mpack/libmpack.so $(STAGING_INSTALL_PREFIX)/lib/
+	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/rax/librax.so $(STAGING_INSTALL_PREFIX)/lib/
+	@install $(WORK_DIR)/$(PKG_DIR)/build/dist/sds/libsds.so $(STAGING_INSTALL_PREFIX)/lib/

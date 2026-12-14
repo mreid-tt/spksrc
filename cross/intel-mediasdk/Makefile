@@ -1,12 +1,11 @@
-PKG_NAME = intel-mediasdk-main
+PKG_NAME = intel-mediasdk-virtual
 
-OPTIONAL_DEPENDS  = cross/intel-mediasdk-latest
-OPTIONAL_DEPENDS += cross/intel-mediasdk-22.5
+# The current Intel generation wherever media-driver-latest builds (MIN_GCC_VERSION 5):
+# gmmlib and mediasdk follow it, keeping the 22.x set for the older compilers. libva is
+# one version for both: newer libva loads drivers built for an older VA-API.
 
-include ../../mk/spksrc.main-depends.mk
+include ../../mk/spksrc.common.mk
 
-ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
-DEPENDS = cross/intel-mediasdk-latest
-else
-DEPENDS = cross/intel-mediasdk-22.5
-endif
+$(call depend,cross/intel-mediasdk-latest|cross/intel-mediasdk-22.5)
+
+include ../../mk/spksrc.cross-virtual.mk

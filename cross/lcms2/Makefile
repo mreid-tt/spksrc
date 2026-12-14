@@ -1,5 +1,5 @@
 PKG_NAME = lcms2
-PKG_VERS = 2.17
+PKG_VERS = 2.19.1
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/mm2/Little-CMS/releases/download/lcms$(PKG_VERS)
@@ -13,7 +13,7 @@ LICENSE  = MIT
 
 ADDITIONAL_CFLAGS = -O
 
-include ../../mk/spksrc.archs.mk
+include ../../mk/spksrc.common.mk
 ifeq ($(findstring $(ARCH),$(OLD_PPC_ARCHS)),$(ARCH))
 # meson/ninja build does not evaluate this (while regular build with configure does).
 ADDITIONAL_CFLAGS += -std=gnu99

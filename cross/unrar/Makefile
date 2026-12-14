@@ -1,20 +1,8 @@
-PKG_NAME = unrar
-PKG_VERS = 6.2.12
-PKG_EXT = tar.gz
-PKG_DIST_NAME = $(PKG_NAME)src-$(PKG_VERS).$(PKG_EXT)
-PKG_DIST_SITE = https://www.rarlab.com/rar
-PKG_DIR = $(PKG_NAME)
+PKG_NAME = unrar-virtual
 
-DEPENDS =
+include ../../mk/spksrc.common.mk
 
-HOMEPAGE = https://rarlab.com
-COMMENT  = Extract files from rar archives.
-LICENSE  = freeware
+# unrar 7 where its floors admit the arch (gcc 5), unrar 6.2 otherwise.
+$(call depend,cross/unrar-latest|cross/unrar-6.2)
 
-# Ensure C++11 compatibility
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(OLD_PPC_ARCHS)
-
-CONFIGURE_TARGET = nop
-INSTALL_MAKE_OPTIONS = install DESTDIR=$(STAGING_INSTALL_PREFIX)
-
-include ../../mk/spksrc.cross-cc.mk
+include ../../mk/spksrc.cross-virtual.mk

@@ -1,32 +1,28 @@
 SPK_NAME = comskip
 SPK_VERS = 0.83
-SPK_REV = 13
+SPK_REV = 16
 SPK_ICON = src/comskip.png
 
-FFMPEG_PACKAGE = ffmpeg7
-
-# ffmpeg7 no longer support armv5
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(OLD_PPC_ARCHS)
+FFMPEG_PACKAGE = ffmpeg8
 
 DEPENDS = cross/comskip
-SPK_DEPENDS = $(FFMPEG_PACKAGE)
 
 STARTABLE = no
 
 MAINTAINER = SynoCommunity
 DESCRIPTION = Comskip is a free mpeg commercial detector. Read the wiki on how to use and configure it.
 DISPLAY_NAME = Comskip
-CHANGELOG = "1. Update to version 0.83<br/>2. Migrate to using ffmpeg7"
+CHANGELOG = "1. Update to FFMPEG 8.1.3"
 
 HOMEPAGE = https://www.kaashoek.com/comskip/
 LICENSE = LGPL
-HELPURL = https://github.com/SynoCommunity/spksrc/wiki/Comskip
+HELPURL = https://docs.synocommunity.com/packages/comskip/
 
 SPK_COMMANDS = bin/comskip
 
 POST_STRIP_TARGET = comskip_extra_install
 
-include ../../mk/spksrc.ffmpeg.mk
+include ../../mk/spksrc.spk-meta.mk
 
 .PHONY: comskip_extra_install
 

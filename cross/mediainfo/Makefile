@@ -1,15 +1,15 @@
 PKG_NAME = mediainfo
-PKG_VERS = 25.04
+PKG_VERS = 26.10
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/MediaArea/MediaInfo/archive
 PKG_DIST_FILE = $(PKG_NAME)_$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = MediaInfo-$(PKG_VERS)/Project/GNU/CLI
 
-DEPENDS = cross/libmediainfo
+DEPENDS = cross/libmediainfo-latest
 
-# cross/libmediainfo:
-UNSUPPORTED_ARCHS = $(OLD_PPC_ARCHS) $(ARMv5_ARCHS)
+# 26.x requires GCC >= 5
+MIN_GCC_VERSION = 5
 
 HOMEPAGE = https://mediaarea.net/en/MediaInfo
 COMMENT  = MediaInfo is a convenient unified display of the most relevant technical and tag data for video and audio files.

@@ -24,7 +24,8 @@ HOMEPAGE = https://github.com/intel/compute-runtime
 COMMENT = The Intel(R) Graphics Compute Runtime for oneAPI Level Zero and OpenCL(TM) Driver is an open source project providing compute API support (Level Zero, OpenCL) for Intel graphics hardware architectures (HD Graphics, Xe).
 LICENSE = MIT license
 
-REQUIRED_MIN_DSM = 7.1
+# Needs gcc >= 7.5: needs C++17, i.e. gcc 7 or newer.
+MIN_GCC_VERSION = 7.5
 UNSUPPORTED_ARCHS = $(ARM_ARCHS) $(PPC_ARCHS) $(i686_ARCHS)
 
 # -----------------------------------------------------------------------------
@@ -52,24 +53,19 @@ intel-compute-runtime_post_install_target:
 # -----------------------------------------------------------------------------
 # CMake arguments
 # -----------------------------------------------------------------------------
-CMAKE_ARGS += -DIGC_DIR=$(STAGING_INSTALL_PREFIX)
-CMAKE_ARGS += -DSKIP_UNIT_TESTS=1
-CMAKE_ARGS += -DOCL_ICD_VENDORDIR=$(INSTALL_PREFIX)/etc/OpenCL/vendors/
-CMAKE_ARGS += -DNEO_DISABLE_LD_GOLD:BOOL='ON'
-CMAKE_ARGS += -DL0_INSTALL_UDEV_RULES='OFF'
-CMAKE_ARGS += -DCOMPILE_BUILT_INS='ON'
+CONFIGURE_ARGS += -DIGC_DIR=$(STAGING_INSTALL_PREFIX)
+CONFIGURE_ARGS += -DSKIP_UNIT_TESTS=1
+CONFIGURE_ARGS += -DOCL_ICD_VENDORDIR=$(INSTALL_PREFIX)/etc/OpenCL/vendors/
+CONFIGURE_ARGS += -DNEO_DISABLE_LD_GOLD:BOOL='ON'
+CONFIGURE_ARGS += -DL0_INSTALL_UDEV_RULES='OFF'
+CONFIGURE_ARGS += -DCOMPILE_BUILT_INS='ON'
 # Reduce build size, support up to Gen9.5, uses _legacy1 suffix
-CMAKE_ARGS += -DNEO_LEGACY_PLATFORMS_SUPPORT='ON'
-CMAKE_ARGS += -DNEO_CURRENT_PLATFORMS_SUPPORT='OFF'
+CONFIGURE_ARGS += -DNEO_LEGACY_PLATFORMS_SUPPORT='ON'
+CONFIGURE_ARGS += -DNEO_CURRENT_PLATFORMS_SUPPORT='OFF'
 
 # [OpenCL/GL-Headers]
-CMAKE_ARGS += -DKHRONOS_GL_HEADERS_DIR=$(STAGING_INSTALL_PREFIX)/include
-CMAKE_ARGS += -DKHRONOS_HEADERS_DIR=$(STAGING_INSTALL_PREFIX)/include
-
-# -----------------------------------------------------------------------------
-# Reduce build-time binary size
-# -----------------------------------------------------------------------------
-GCC_NO_DEBUG_INFO = 1
+CONFIGURE_ARGS += -DKHRONOS_GL_HEADERS_DIR=$(STAGING_INSTALL_PREFIX)/include
+CONFIGURE_ARGS += -DKHRONOS_HEADERS_DIR=$(STAGING_INSTALL_PREFIX)/include
 
 # -----------------------------------------------------------------------------
 # Include the common cross-cmake rules

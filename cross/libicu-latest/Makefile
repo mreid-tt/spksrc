@@ -1,13 +1,19 @@
 PKG_NAME = libicu
-PKG_VERS = 77.1
+PKG_VERS = 78.3
 PKG_EXT = tgz
-PKG_DIST_NAME = icu4c-$(subst .,_,$(PKG_VERS))-src.$(PKG_EXT)
-PKG_DIST_SITE = https://github.com/unicode-org/icu/releases/download/release-$(subst .,-,$(PKG_VERS))
+PKG_DIST_NAME = icu4c-$(PKG_VERS)-sources.$(PKG_EXT)
+PKG_DIST_SITE = https://github.com/unicode-org/icu/releases/download/release-$(PKG_VERS)
 PKG_DIR = icu/source
 
 # Remarks:
 # libicu 74 is the latest version that builds for DSM 6
 # libicu >= 75 requires compiler with c++17
+MIN_GCC_VERSION = 7
+# <uchar.h> (glibc 2.16): an older glibc takes libicu 74.
+MIN_GLIBC_VERSION = 2.16
+# Big-endian data is swapped by native/libicu, which is 74: it cannot read 78's format.
+UNSUPPORTED_ARCHS = $(PPC_ARCHS)
+UNSUPPORTED_ARCHS_REASON = big-endian data is swapped by native/libicu 74, which cannot read libicu 78's
 
 BUILD_DEPENDS = native/libicu
 
@@ -15,12 +21,9 @@ HOMEPAGE = http://site.icu-project.org/home
 COMMENT  = International Components for Unicode.
 LICENSE  = https://www.unicode.org/copyright.html#License
 
-include ../../mk/spksrc.archs.mk
-
-# Compiler too old, stdc++11 is required.
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(OLD_PPC_ARCHS)
-
 GNU_CONFIGURE = 1
+
+include ../../mk/spksrc.common.mk
 
 ifeq ($(findstring $(ARCH),$(ARMv7_ARCHS) $(ARMv7L_ARCHS)),$(ARCH))
 CONFIGURE_ARGS = --host=arm-unknown-linux-gnueabi
@@ -40,25 +43,15 @@ endif
 
 NATIVE_BUILD_DIR = $(realpath $(WORK_DIR)/../../../native/$(PKG_NAME)/work-native/$(PKG_DIR))
 
-# the packaging can be customized in a dependent package by definition
-# of LIBICU_DATA_PACKAGING_MODE like:
-# export LIBICU_DATA_PACKAGING_MODE=files
-# 
-# valid data packaging values are
-# - library (the default)
-# - archive
-# - files
-DATA_PACKAGING = $(LIBICU_DATA_PACKAGING_MODE)
-ifeq ($(strip $(DATA_PACKAGING)),)
-# default data packaging
-DATA_PACKAGING = library
-endif
-CONFIGURE_ARGS += --with-data-packaging=$(DATA_PACKAGING)
+# archive is the only mode built. In library mode the ICU data lives in libicudata.so,
+# which DSM ARMv7 systems fail to load at runtime (#7347) and every other arch loads
+# slightly slower. postgresql, znc and kiwix each asked for archive themselves; the
+# packages that did not were simply broken on ARMv7, so this is not a choice a consumer
+# should have to make -- and with the knob gone nothing can make it wrongly. The data file
+# archive installs, share/icu/*/icudt*.dat, is a plain PLIST line.
+CONFIGURE_ARGS += --with-data-packaging=archive
 
-ifeq ($(strip $(DATA_PACKAGING)),"files")
-# needs a custom install target to successfully build.
-INSTALL_TARGET = libicu_install_with_data_files
-endif
+PRE_COMPILE_TARGET = libicu_prepare_dir
 POST_INSTALL_TARGET = libicu_post_install
 
 CONFIGURE_ARGS += --with-cross-build=$(NATIVE_BUILD_DIR) 
@@ -71,9 +64,9 @@ ADDITIONAL_CFLAGS = -O3
 
 include ../../mk/spksrc.cross-cc.mk
 
-.PHONY: libicu_install_with_data_files
-libicu_install_with_data_files:
-	$(RUN) $(MAKE) DESTDIR=$(INSTALL_DIR) ICUPKGDATA_DIR=$(INSTALL_PREFIX)/share install PREFIX=$(INSTALL_PREFIX)
+.PHONY: libicu_prepare_dir
+libicu_prepare_dir:
+	@mkdir -p $(WORK_DIR)/$(PKG_DIR)/data/out/tmp
 
 .PHONY: libicu_post_install
 libicu_post_install:

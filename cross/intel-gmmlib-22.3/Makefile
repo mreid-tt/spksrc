@@ -12,6 +12,10 @@ HOMEPAGE = https://github.com/intel/gmmlib
 COMMENT  = Intel Graphics Memory Management Library provides device specific and buffer management for the Intel Graphics Compute Runtime for OpenCL and the Intel Media Driver for VAAPI.
 LICENSE  = MIT
 
-CMAKE_ARGS += -DRUN_TEST_SUITE=OFF
+CONFIGURE_ARGS += -DRUN_TEST_SUITE=OFF
+
+# The Intel media stack drives i915 ioctls the running kernel either has or has not;
+# DSM 5.2's 3.2 kernel predates the render-node interface libva needs.
+MIN_KERNEL_VERSION = 3.10
 
 include ../../mk/spksrc.cross-cmake.mk

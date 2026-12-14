@@ -1,5 +1,5 @@
 PKG_NAME = libxslt
-PKG_VERS = 1.1.42
+PKG_VERS = 1.1.45
 PKG_EXT = tar.xz
 PKG_DIST_NAME = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://download.gnome.org/sources/libxslt/$(word 1,$(subst ., ,$(PKG_VERS))).$(word 2,$(subst ., ,$(PKG_VERS)))
@@ -11,10 +11,10 @@ HOMEPAGE = https://gitlab.gnome.org/GNOME/libxslt/-/wikis/home
 COMMENT  = Libxslt is the XSLT C library developed for the GNOME project.
 LICENSE  = MIT
 
-CMAKE_ARGS  = -DLIBXSLT_WITH_PYTHON=OFF
-CMAKE_ARGS += -DLIBXSLT_WITH_TESTS=OFF
-CMAKE_ARGS += -DLIBXSLT_WITH_DEBUGGER=OFF
-CMAKE_ARGS += -DLIBXSLT_WITH_XSLT_DEBUG=OFF
+CONFIGURE_ARGS  = -DLIBXSLT_WITH_PYTHON=OFF
+CONFIGURE_ARGS += -DLIBXSLT_WITH_TESTS=OFF
+CONFIGURE_ARGS += -DLIBXSLT_WITH_DEBUGGER=OFF
+CONFIGURE_ARGS += -DLIBXSLT_WITH_XSLT_DEBUG=OFF
 
 # adjust prefix in xslt-config (initialy added for libgcrypt)
 POST_INSTALL_TARGET = libxslt_post_install

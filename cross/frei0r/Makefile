@@ -1,5 +1,5 @@
 PKG_NAME = frei0r
-PKG_VERS = 2.3.3
+PKG_VERS = 3.6.0
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/dyne/frei0r/archive/refs/tags
@@ -12,14 +12,16 @@ HOMEPAGE = https://frei0r.dyne.org/
 COMMENT  = Frei0r is a minimalistic plugin API for video effects.
 LICENSE  = GPL-2.0
 
-REQUIRED_MIN_DSM = 7
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(OLD_PPC_ARCHS) comcerto2k
-REQUIRED_MIN_SRM = 1.3
+# Needs gcc >= 7.5: needs C++17, i.e. gcc 7 or newer.
+MIN_GCC_VERSION = 7.5
 
-CMAKE_USE_TOOLCHAIN_FILE = OFF
-
-CMAKE_ARGS  = -DCMAKE_BUILD_TYPE=Release
-CMAKE_ARGS += -DURIPARSER_BUILD_DOCS=OFF
-CMAKE_ARGS += -DURIPARSER_BUILD_TESTS=OFF
+CONFIGURE_ARGS  = -DCMAKE_BUILD_TYPE=Release
+CONFIGURE_ARGS += -DURIPARSER_BUILD_DOCS=OFF
+CONFIGURE_ARGS += -DURIPARSER_BUILD_TESTS=OFF
+# OpenCV and gavl are required unless disabled since 3.x (they were optional before)
+CONFIGURE_ARGS += -DWITHOUT_OPENCV=ON
+CONFIGURE_ARGS += -DWITHOUT_GAVL=ON
+# shadert0y needs OpenGL/EGL, not available on headless NAS (patches/001)
+CONFIGURE_ARGS += -DWITHOUT_OPENGL=ON
 
 include ../../mk/spksrc.cross-cmake.mk

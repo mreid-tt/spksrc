@@ -1,22 +1,20 @@
 # Remember to also update jellyfin-web
 SPK_NAME = jellyfin
-SPK_VERS = 10.11.5
-SPK_REV = 33
+SPK_VERS = 12.4
+SPK_REV = 44
 SPK_ICON = src/jellyfin.png
 
 DEPENDS = cross/jellyfin cross/jellyfin-web
 
-# GLIBC >= 2.27 required
+# GLIBC >= 2.27 required (.NET 10 runtime floor)
+MIN_GLIBC_VERSION = 2.27
 REQUIRED_MIN_DSM = 7.2
-SPK_DEPENDS = "ffmpeg7"
-
-# x64 and armv8 archs are supported only.
-UNSUPPORTED_ARCHS = $(32bit_ARCHS)
+SPK_DEPENDS = "ffmpeg8"
 
 MAINTAINER = SynoCommunity
 DESCRIPTION = "The Free Software Media System. It is an alternative to the proprietary Emby and Plex."
 DISPLAY_NAME = Jellyfin
-CHANGELOG = "1. Update jellyfin to 10.11.5<br/>2. Built with dotnet 9.0.10 and nodejs 22.21.1"
+CHANGELOG = "1. Update Jellyfin Server and Web to 12.4. <br/>2. Built with dotnet 10.0.403 and nodejs 24.22.2."
 HOMEPAGE = https://jellyfin.org
 HELPURL = https://jellyfin.org/docs/general/server/settings.html
 SUPPORTURL = https://jellyfin.org/docs/general/getting-help.html

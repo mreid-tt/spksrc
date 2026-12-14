@@ -1,15 +1,7 @@
-PKG_NAME = libaom-main
+PKG_NAME = libaom-virtual
 
-OPTIONAL_DEPENDS  = cross/libaom-latest
-OPTIONAL_DEPENDS += cross/libaom-3.8
+include ../../mk/spksrc.common.mk
 
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(OLD_PPC_ARCHS)
+$(call depend,cross/libaom-latest|cross/libaom-3.8)
 
-include ../../mk/spksrc.main-depends.mk
-
-# gcc >= 7.5
-ifeq ($(call version_ge, $(TC_GCC), 7.5),1)
-DEPENDS = cross/libaom-latest
-else
-DEPENDS = cross/libaom-3.8
-endif
+include ../../mk/spksrc.cross-virtual.mk

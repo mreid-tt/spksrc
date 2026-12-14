@@ -1,10 +1,7 @@
 #!/bin/bash
 
-INTERNAL_IP=$(ip -4 route get 8.8.8.8 | awk '/8.8.8.8/ {for (i=1; i<NF; i++) if ($i=="src") print $(i+1)}')
-
-quote_json () {
-    sed -e 's|\\|\\\\|g' -e 's|\"|\\\"|g'
-}
+INTERNAL_IP=$(ip -4 route get 8.8.8.8 2>/dev/null | awk '/8.8.8.8/ {for (i=1; i<NF; i++) if ($i=="src") print $(i+1)}')
+INTERNAL_IP=${INTERNAL_IP:-<NAS_IP>}
 
 page_append ()
 {
@@ -82,7 +79,7 @@ PAGE_INFO=$(/bin/cat<<EOF
         "desc": "<b>Web Interface</b><br>qBittorrent will be accessible at <b>http://${INTERNAL_IP}:8095</b><br>Downloads will be saved to <b>complete</b> and <b>incomplete</b> subfolders in your selected shared folder."
     },
     {
-        "desc": "<b>Permissions</b><br>Permissions are managed via the <b>'synocommunity'</b> group on DSM 7, and the <b>'sc-download'</b> group on DSM 6.<br>Please read <a target=\"_blank\" href=\"https://github.com/SynoCommunity/spksrc/wiki/Permission-Management\">Permission Management</a> for details."
+        "desc": "<b>Permissions</b><br>Permissions are managed via the <b>'synocommunity'</b> group on DSM 7, and the <b>'sc-download'</b> group on DSM 6.<br>Please read <a target=\"_blank\" href=\"https://docs.synocommunity.com/user-guide/permissions/\">Permission Management</a> for details."
     }]
 }
 EOF

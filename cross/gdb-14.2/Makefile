@@ -11,11 +11,17 @@ HOMEPAGE = https://www.gnu.org/software/gdb/
 COMMENT  = The GNU Project Debugger.
 LICENSE  = GPLv2/LGPLv2
 
+# Needs gcc >= 4.8.1: C++11 features unavailable before, which is what the
+# "UNSUPPORTED_ARCHS = $(ARCHS) if gcc < 4.8.1" below the includes used to say
+MIN_GCC_VERSION = 4.8.1
+
 GNU_CONFIGURE = 1
+# gdb builds out of tree; configure, make and install run there under the framework's ENV
+BUILD_DIR = $(WORK_DIR)/$(PKG_DIR)/build
 CONFIGURE_ARGS  = --enable-host-shared
 CONFIGURE_ARGS += --with-system-zlib
 
-include ../../mk/spksrc.archs.mk
+include ../../mk/spksrc.common.mk
 
 ifeq ($(findstring $(ARCH),$(PPC_ARCHS)),$(ARCH))
 # sim/ppc is broken
@@ -41,8 +47,3 @@ PLIST_TRANSFORM = sed $(PLIST_TRANSFORM_SED_ARGS)
 endif
 
 include ../../mk/spksrc.cross-cc.mk
-
-ifeq ($(call version_lt, $(TC_GCC), 4.8.1),1)
-# archs without C++11 support are not supported:
-UNSUPPORTED_ARCHS = $(ARCHS)
-endif

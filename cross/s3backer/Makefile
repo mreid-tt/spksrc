@@ -8,9 +8,6 @@ PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 DEPENDS = cross/fuse3 cross/libexpat cross/zstd cross/curl
 
-# fuse3
-UNSUPPORTED_ARCHS = $(OLD_PPC_ARCHS)
-
 HOMEPAGE = https://github.com/archiecobbs/s3backer/wiki/ManPage
 COMMENT  = FUSE-based single file backing store via Amazon S3.
 LICENSE  = GPLv2
@@ -20,7 +17,7 @@ PRE_CONFIGURE_TARGET = s3backer_pre_configure
 
 CONFIGURE_ARGS = --disable-static
 
-include ../../mk/spksrc.archs.mk
+include ../../mk/spksrc.common.mk
 ifeq ($(findstring $(ARCH),$(32bit_ARCHS)),$(ARCH))
 ADDITIONAL_CFLAGS = -D_FILE_OFFSET_BITS=64
 endif

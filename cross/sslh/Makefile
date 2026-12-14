@@ -1,5 +1,5 @@
 PKG_NAME = sslh
-PKG_VERS = 2.1.4
+PKG_VERS = 2.3.1
 PKG_EXT = tar.gz
 PKG_DIST_NAME = v$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/yrutschle/sslh/archive
@@ -12,8 +12,10 @@ DEPENDS += cross/tcp_wrappers
 DEPENDS += cross/libcap
 DEPENDS += cross/libev
 
-# compiler must support -std=c11
-UNSUPPORTED_ARCHS = $(ARMv5_ARCHS) $(OLD_PPC_ARCHS)
+# -D_DEFAULT_SOURCE below is what makes netdb.h expose NI_MAXHOST; glibc only honours
+# that macro from 2.19, and below it the build stops on
+#   common.h:144: error: 'NI_MAXHOST' undeclared here (not in a function)
+MIN_GLIBC_VERSION = 2.19
 
 HOMEPAGE = https://www.rutschle.net/tech/sslh/README.html
 COMMENT  = Applicative Protocol Multiplexer (e.g. share SSH and HTTPS on the same port).
@@ -22,7 +24,7 @@ LICENSE  = GPLv2
 GNU_CONFIGURE = 1
 
 INSTALL_TARGET = sslh_install
-COMPILE_MAKE_OPTIONS = USELIBWRAP=1 USELIBCAP=1
+COMPILE_ARGS = USELIBWRAP=1 USELIBCAP=1
 
 ADDITIONAL_CFLAGS = -std=c11
 # force definition of __USE_MISC to define NI_MAXHOST, NI_MAXSERV, ... in netdb.h of toolchain

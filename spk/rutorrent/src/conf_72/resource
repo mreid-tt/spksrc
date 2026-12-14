@@ -10,8 +10,13 @@
 			"php": {
 				"profile_name": "ruTorrent",
 				"profile_desc": "PHP profile for ruTorrent",
-				"backend": 11,
-				"extensions": [],
+				"backend": 13,
+				"extensions": [
+					"openssl",
+					"phar",
+					"sqlite3",
+					"zip"
+				],
 				"user": "sc-rutorrent",
 				"open_basedir": null,
 				"group": "http"
@@ -43,7 +48,7 @@
 	"data-share": {
 		"shares": [
 			{
-				"name": "{{wizard_download_share}}", 
+				"name": "{{wizard_data_share}}", 
 				"permission":{"rw":["sc-rutorrent"]},
 				"once": true
 			}

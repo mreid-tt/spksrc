@@ -1,5 +1,5 @@
 PKG_NAME = ariang
-PKG_VERS = 1.3.7
+PKG_VERS = 1.3.15
 PKG_EXT = zip
 PKG_DIST_NAME = AriaNg-$(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/mayswind/AriaNg/releases/download/$(PKG_VERS)
@@ -14,7 +14,7 @@ EXTRACT_PATH = $(WORK_DIR)/$(PKG_DIR)
 
 INSTALL_TARGET = ariang_install
 
-include ../../mk/spksrc.install-resources.mk
+include ../../mk/spksrc.cross-install.mk
 
 .PHONY: ariang_install
 ariang_install:

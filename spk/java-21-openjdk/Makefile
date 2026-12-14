@@ -1,23 +1,18 @@
 SPK_NAME = java-21-openjdk
-JAVA_RELEASE = 11
-JAVA_VERSION = 21.0.5
-SPK_VERS = $(JAVA_VERSION).$(JAVA_RELEASE)
-SPK_REV = 2
+JAVA_RELEASE = 1
+JAVA_VERSION = 21.0.13.0.3
+SPK_VERS = 21.0.13
+SPK_REV = 3
 SPK_ICON = src/java-openjdk.png
 
 DEPENDS = cross/java-21-openjdk
-
-# gcc >= 5.0 required
-REQUIRED_MIN_DSM = 7.0
-UNSUPPORTED_ARCHS = comcerto2k
-REQUIRED_MIN_SRM = 1.3
 
 MAINTAINER = SynoCommunity
 DESCRIPTION = OpenJDK version $(JAVA_VERSION)+$(JAVA_RELEASE). OpenJDK 21 is the open-source reference implementation of version 21 of the Java SE Platform as specified by JSR 396 in the Java Community Process.
 
 STARTABLE = no
 DISPLAY_NAME = Java 21 OpenJDK
-CHANGELOG = "Removed cacerts-file/src flags — now using default PKCS\#12 truststore."
+CHANGELOG = "1. Update to v21.0.13.0.3+1 with October 2026 security fixes.<br/>2. Add the DejaVu fonts, so that Java can render text: DSM ships no font."
 
 HOMEPAGE = https://openjdk.org/projects/jdk/21/
 LICENSE_FILE = src/LICENSE
@@ -51,5 +46,9 @@ SPK_COMMANDS += bin/jwebserver
 SPK_COMMANDS += bin/keytool
 SPK_COMMANDS += bin/rmiregistry
 SPK_COMMANDS += bin/serialver
+# named for this version: the unversioned ones go to the JDK started last
+SPK_COMMANDS += bin/java21
+SPK_COMMANDS += bin/javac21
+SPK_COMMANDS += bin/jar21
 
 include ../../mk/spksrc.spk.mk

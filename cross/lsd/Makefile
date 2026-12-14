@@ -1,14 +1,7 @@
-PKG_NAME = lsd-main
+PKG_NAME = lsd-virtual
 
-OPTIONAL_DEPENDS  = cross/lsd-latest
-OPTIONAL_DEPENDS += cross/lsd-1.1
+include ../../mk/spksrc.common.mk
 
-UNSUPPORTED_ARCHS = $(OLD_PPC_ARCHS)
+$(call depend,cross/lsd-latest|cross/lsd-1.1)
 
-include ../../mk/spksrc.main-depends.mk
-
-ifeq ($(findstring $(ARCH),$(ARMv5_ARCHS) $(PPC_ARCHS)),$(ARCH))
-DEPENDS = cross/lsd-1.1
-else
-DEPENDS = cross/lsd-latest
-endif
+include ../../mk/spksrc.cross-virtual.mk

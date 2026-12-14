@@ -4,12 +4,6 @@ SPK_REV = 12
 SPK_ICON = src/beets.png
 
 PYTHON_PACKAGE = python312
-SPK_DEPENDS = "$(PYTHON_PACKAGE)"
-
-# numpy, pygobject
-REQUIRED_MIN_DSM = 7.1
-UNSUPPORTED_ARCHS = comcerto2k
-REQUIRED_MIN_SRM = 1.3
 
 WHEELS = src/requirements-crossenv.txt src/requirements-pure.txt
 
@@ -65,9 +59,9 @@ DEPENDS += cross/mp3gain
 DEPENDS += cross/libyaml
 
 # [numpy]
-DEPENDS += python/numpy_1.26
+DEPENDS += python/numpy-1.26
 
 # [lap] - depends on [numpy]
 DEPENDS += python/lap
 
-include ../../mk/spksrc.python.mk
+include ../../mk/spksrc.spk-meta.mk

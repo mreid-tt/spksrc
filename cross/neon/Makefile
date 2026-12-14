@@ -1,5 +1,5 @@
 PKG_NAME = neon
-PKG_VERS = 0.35.0
+PKG_VERS = 0.37.1
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/notroj/neon/archive
@@ -22,7 +22,7 @@ CONFIGURE_ARGS += --with-ssl=openssl
 PRE_CONFIGURE_TARGET = neon_pre_configure
 POST_INSTALL_TARGET = neon_post_install
 
-INSTALL_MAKE_OPTIONS = install-lib install-headers install-config DESTDIR=$(INSTALL_DIR) prefix=$(INSTALL_PREFIX)
+INSTALL_ARGS = install-lib install-headers install-config DESTDIR=$(INSTALL_DIR) prefix=$(INSTALL_PREFIX)
 
 include ../../mk/spksrc.cross-cc.mk
 

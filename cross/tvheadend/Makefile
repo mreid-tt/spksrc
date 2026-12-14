@@ -2,8 +2,8 @@ PKG_NAME = tvheadend
 PKG_VERS = 4.3
 PKG_EXT = tar.gz
 # no official release since v4.2.8 (Jan 12, 2019)
-# git hash from Nov 14th 2025
-PKG_GIT_HASH = 0b23983f5dafff006ee83908915193c49deacca5
+# git hash from Nov 15th 2026
+PKG_GIT_HASH = 15068a9789662c6d7085f535967821fbb7dd33e1
 PKG_DIST_NAME = $(PKG_GIT_HASH).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/tvheadend/tvheadend/archive
 PKG_DIST_FILE = $(PKG_NAME)-git$(PKG_GIT_HASH).$(PKG_EXT)
@@ -13,97 +13,97 @@ HOMEPAGE = https://tvheadend.org/
 COMMENT  = Tvheadend is a TV streaming server and recorder for Linux, FreeBSD and Android supporting DVB-S, DVB-S2, DVB-C, DVB-T, ATSC, ISDB-T, IPTV, SAT IP and HDHomeRun as input sources. Tvheadend offers HTTP, HTSP and SAT IP streaming.
 LICENSE  = GPLv3
 
-# PPC archs except qoriq are not supported
-# https://tvheadend.org/issues/5060
-UNSUPPORTED_ARCHS = $(OLD_PPC_ARCHS)
-# ffmpeg7 requires c11 support
-UNSUPPORTED_ARCHS += $(ARMv5_ARCHS)
+# cccam.c calls be64toh, an <endian.h> macro glibc grew in 2.9: no compiler supplies it.
+MIN_GLIBC_VERSION = 2.9
 
-OPTIONAL_DEPENDS += cross/ffmpeg7
-OPTIONAL_DEPENDS += cross/fdk-aac
-OPTIONAL_DEPENDS += cross/fontconfig
-OPTIONAL_DEPENDS += cross/opus
-OPTIONAL_DEPENDS += cross/pcre2
-OPTIONAL_DEPENDS += cross/libtheora
-OPTIONAL_DEPENDS += cross/libvorbis
-OPTIONAL_DEPENDS += cross/libvpx
-OPTIONAL_DEPENDS += cross/x264
-OPTIONAL_DEPENDS += cross/x265
+# Its own sources redefine typedefs, which only C11 allows -- gcc from 4.6, where 4.3.7
+# stops at "redefinition of typedef 'streaming_start_t'". Nothing above that: the ffmpeg
+# floor is ffmpeg's, and the meta below picks the version an arch can build.
+MIN_GCC_VERSION = 4.6
 
-# WARNING: pngquant will fail when built after cross/zlib (i.e. cross/libpng)
-# with prebuilt ffmpeg this is not a problem
-# without prebuilt ffmpeg the "DEPENDS += cross/ffmpeg*" must be defined below
-DEPENDS  = cross/pngquant
-
-DEPENDS += cross/openssl3 cross/gnutls
-DEPENDS += cross/uriparser cross/libiconv
-DEPENDS += cross/libdvbcsa cross/dvb-apps
-DEPENDS += cross/libhdhomerun
-
-DEPENDS += cross/curl
-# curl build needs additional configuration for gnutls and libssh2
-export BUILD_CURL_WITH="gnutls libssh2 zstd"
+include ../../mk/spksrc.common.mk
 
 GNU_CONFIGURE = 1
 PRE_CONFIGURE_TARGET = tvheadend_pre_configure
 POST_INSTALL_TARGET = tvheadend_post_install
 
+# Options that answer to no dependency of their own
 CONFIGURE_ARGS  = --python=/usr/bin/python3
 CONFIGURE_ARGS += --enable-imagecache --enable-bundle --enable-trace --release
 CONFIGURE_ARGS += --disable-bintray_cache --disable-avahi
-CONFIGURE_ARGS += --enable-dvbcsa --enable-pngquant
-CONFIGURE_ARGS += --disable-hdhomerun_static --enable-hdhomerun_client
 
-# Enable media libraries incoming from FFMPEG
-CONFIGURE_ARGS += --disable-libfdkaac_static --enable-libfdkaac
-CONFIGURE_ARGS += --disable-libopus_static --enable-libopus
-CONFIGURE_ARGS += --disable-libtheora_static --enable-libtheora
-CONFIGURE_ARGS += --disable-libvorbis_static --enable-libvorbis
-CONFIGURE_ARGS += --disable-libvpx_static --enable-libvpx
-CONFIGURE_ARGS += --disable-libx264_static --enable-libx264
-CONFIGURE_ARGS += --disable-libx265_static --enable-libx265
+# WARNING: pngquant fails when built after cross/zlib (i.e. cross/libpng), so it stays the
+# first dependency named -- ahead of the alphabetical order everything below follows.
+$(call depend,cross/pngquant,--enable-pngquant)
+
+# Dependencies with no option of their own: found by probe, or pulled in by another
+DEPENDS += cross/fontconfig
+DEPENDS += cross/gnutls
+DEPENDS += cross/libiconv
+DEPENDS += cross/openssl3
+DEPENDS += cross/pcre2
+DEPENDS += cross/uriparser
+
+DEPENDS += cross/curl
+export BUILD_CURL_WITH="gnutls libssh2 zstd"
+
+###
+### Optional dependencies with specific options
+###
+
+OPTIONAL_DEPENDS += cross/ffmpeg4
+OPTIONAL_DEPENDS += cross/ffmpeg8
+OPTIONAL_DEPENDS += cross/intel-libvpl
+OPTIONAL_DEPENDS += cross/intel-mediasdk
+OPTIONAL_DEPENDS += cross/libva
+OPTIONAL_DEPENDS += cross/libvpx
+
+$(call depend,cross/dbus,--enable-dbus_1)
+# dbus splits its headers between include/ and lib/dbus-1.0/include/
+#    - include/dbus-1.0/ (public) must precede
+#    - lib/dbus-1.0/include/ (arch-specific dbus-arch-deps.h)
+ADDITIONAL_CFLAGS += -I$(or $(VIDEODRV_STAGING_INSTALL_PREFIX),$(STAGING_INSTALL_PREFIX))/include/dbus-1.0
+ADDITIONAL_CFLAGS += -I$(or $(VIDEODRV_STAGING_INSTALL_PREFIX),$(STAGING_INSTALL_PREFIX))/lib/dbus-1.0/include
+
+$(call depend,cross/fdk-aac,--disable-libfdkaac_static --enable-libfdkaac)
+$(call depend,cross/libdvbcsa cross/dvb-apps,--enable-dvbcsa)
+$(call depend,cross/libhdhomerun,--disable-hdhomerun_static --enable-hdhomerun_client)
+$(call depend,cross/libtheora,--disable-libtheora_static --enable-libtheora)
+$(call depend,cross/libvorbis,--disable-libvorbis_static --enable-libvorbis)
+$(call depend,cross/libvpx,--disable-libvpx_static --enable-libvpx)
+$(call depend,cross/opus,--disable-libopus_static --enable-libopus)
+$(call depend,cross/x264,--disable-libx264_static --enable-libx264)
+$(call depend,cross/x265,--disable-libx265_static --enable-libx265,--disable-libx265)
+
+# ffmpeg8 needs gcc >= 4.9, ffmpeg4 declares none
+# Keep in step with spk/tvheadend, which picks its FFMPEG_PACKAGE the same way.
+ifeq ($(call version_lt,$(TC_GCC),4.9),1)
+DEPENDS += cross/ffmpeg4
+else
+DEPENDS += cross/ffmpeg8
+endif
 CONFIGURE_ARGS += --disable-ffmpeg_static --enable-libav
 
-include ../../mk/spksrc.common.mk
-
+ifneq ($(VIDEODRV_ON),)
 ifeq ($(findstring $(ARCH),$(x64_ARCHS)),$(ARCH))
-CONFIGURE_ARGS += --enable-vaapi
-endif
-
-# Use media and other libraries through FFMPEG package shared libraries
-ifneq ($(wildcard $(FFMPEG_PACKAGE_ROOT)),)
-MEDIA_LIBS  = fdk-aac.pc
-MEDIA_LIBS += fontconfig.pc
-MEDIA_LIBS += ogg.pc
-MEDIA_LIBS += opus.pc
-MEDIA_LIBS += libpcre2-8.pc
-MEDIA_LIBS += libpcre2-32.pc
-MEDIA_LIBS += libpcre2-posix.pc
-MEDIA_LIBS += theoradec.pc
-MEDIA_LIBS += theoraenc.pc
-MEDIA_LIBS += theora.pc
-MEDIA_LIBS += vorbisenc.pc
-MEDIA_LIBS += vorbisfile.pc
-MEDIA_LIBS += vorbis.pc
-MEDIA_LIBS += vpx.pc
-MEDIA_LIBS += x264.pc
-MEDIA_LIBS += x265.pc
-
-else
-DEPENDS += cross/ffmpeg7
-DEPENDS += cross/fdk-aac
-DEPENDS += cross/fontconfig
-DEPENDS += cross/opus
-DEPENDS += cross/pcre2
-DEPENDS += cross/libtheora
-DEPENDS += cross/libvorbis
-DEPENDS += cross/libvpx
-DEPENDS += cross/x264
-DEPENDS += cross/x265
-ifeq ($(findstring $(ARCH),$(x64_ARCHS)),$(ARCH))
+# The same floor libva itself declares. x86-5.2 is in x64_ARCHS but runs a 3.2 kernel,
+# so asking for the stack there would make the whole build unsupported instead of
+# quietly leaving vaapi out, which is what this arch wants.
+ifeq ($(call version_ge,$(TC_KERNEL),3.10),1)
 DEPENDS += cross/libva
-endif
-endif
+CONFIGURE_ARGS += --enable-vaapi
+
+# qsv takes oneVPL (vpl >= 2.0) or MediaSDK (libmfx >= 1.28), patches/102
+$(call depend,cross/intel-mediasdk|cross/intel-libvpl,--enable-qsv)
+endif  # kernel >= 3.10
+endif  # x64
+endif  # VIDEODRV_ON
+
+# Enable building of new UI
+BUILD_DEPENDS = native/nodejs-22
+CONFIGURE_ARGS += --enable-vue_build
+# Build environment - use native Node.js from spksrc
+ENV += PATH=$(WORK_DIR)/../../../native/nodejs-22/work-native/node/bin:$$PATH
 
 ifeq ($(call version_lt, ${TC_GCC}, 5.0),1)
 CONFIGURE_ARGS += --nowerror
@@ -122,3 +122,9 @@ tvheadend_post_install:
 	# Enforce python3
 	@$(RUN) sed -i 's|env python$$|env python3|g' $(INSTALL_DIR)/$(INSTALL_PREFIX)/bin/tv_meta_tmdb.py
 	@$(RUN) sed -i 's|env python$$|env python3|g' $(INSTALL_DIR)/$(INSTALL_PREFIX)/bin/tv_meta_tvdb.py
+	# Imagecache audit tool (support/, tvheadend#2129): a developer tool that
+	# tvheadend's own build does not install.  Ship it with the package's config
+	# dir substituted as its last-resort fallback -- it normally finds the config
+	# dir from the running tvheadend process.
+	@$(RUN) sed 's|@TVHEADEND_LOCALSTATEDIR@|$(INSTALL_PREFIX_VAR)|' support/tv_imagecache_audit.py > $(INSTALL_DIR)/$(INSTALL_PREFIX)/bin/tv_imagecache_audit.py
+	@$(RUN) chmod 0755 $(INSTALL_DIR)/$(INSTALL_PREFIX)/bin/tv_imagecache_audit.py

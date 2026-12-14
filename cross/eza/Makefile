@@ -1,14 +1,7 @@
-PKG_NAME = eza-main
+PKG_NAME = eza-virtual
 
-OPTIONAL_DEPENDS  = cross/eza-latest
-OPTIONAL_DEPENDS += cross/eza-0.20.18
+include ../../mk/spksrc.common.mk
 
-UNSUPPORTED_ARCHS = $(OLD_PPC_ARCHS)
+$(call depend,cross/eza-latest|cross/eza-0.23.4)
 
-include ../../mk/spksrc.main-depends.mk
-
-ifeq ($(findstring $(ARCH),$(ARMv5_ARCHS)),$(ARCH))
-DEPENDS = cross/eza-0.20.18
-else
-DEPENDS = cross/eza-latest
-endif
+include ../../mk/spksrc.cross-virtual.mk

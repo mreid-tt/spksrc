@@ -1,12 +1,19 @@
-PKG_NAME = libva-utils-main
+PKG_NAME = libva-utils
+PKG_VERS = 2.23.0
+PKG_EXT = tar.gz
+PKG_DIST_NAME = $(PKG_VERS).$(PKG_EXT)
+PKG_DIST_SITE = https://github.com/intel/libva-utils/archive
+PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
+PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
-OPTIONAL_DEPENDS  = cross/libva-utils-latest
-OPTIONAL_DEPENDS += cross/libva-utils-2.17
+DEPENDS = cross/libva
 
-include ../../mk/spksrc.main-depends.mk
+HOMEPAGE = https://01.org/linuxmedia
+COMMENT = Libva-utils is a collection of tests for VA-API (Video Acceleration API).
+LICENSE = MIT
 
-ifeq ($(call version_ge, ${TCVERSION}, 7.0),1)
-DEPENDS = cross/libva-utils-latest
-else
-DEPENDS = cross/libva-utils-2.17
-endif
+ADDITIONAL_CFLAGS  = -Wno-missing-field-initializers
+ADDITIONAL_CFLAGS += -Wno-maybe-uninitialized
+ADDITIONAL_CFLAGS += -Wno-memset-elt-size
+
+include ../../mk/spksrc.cross-meson.mk

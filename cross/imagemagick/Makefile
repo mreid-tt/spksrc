@@ -1,5 +1,5 @@
 PKG_NAME = ImageMagick
-PKG_VERS = 7.1.2-7
+PKG_VERS = 7.1.2-35
 PKG_EXT = tar.gz
 PKG_DIST_NAME = $(PKG_VERS).$(PKG_EXT)
 PKG_DIST_SITE = https://github.com/ImageMagick/ImageMagick/archive
@@ -7,10 +7,10 @@ PKG_DIST_FILE = $(PKG_NAME)-$(PKG_VERS).$(PKG_EXT)
 PKG_DIR = $(PKG_NAME)-$(PKG_VERS)
 
 OPTIONAL_DEPENDS = cross/libheif cross/libraw cross/openexr cross/libraqm cross/librsvg
-OPTIONAL_DEPENDS += cross/jemalloc cross/jemalloc_5.2
+OPTIONAL_DEPENDS += cross/jemalloc cross/jemalloc-5.2
 OPTIONAL_DEPENDS += cross/libjxl cross/libultrahdr cross/sjpeg
 
-DEPENDS  = cross/bzip2 
+DEPENDS  = cross/bzip2
 DEPENDS += cross/xz
 DEPENDS += cross/zstd
 DEPENDS += cross/libxml2
@@ -27,7 +27,6 @@ DEPENDS += cross/libwmf
 DEPENDS += cross/libwebp
 DEPENDS += cross/djvulibre
 DEPENDS += cross/libtool
-DEPENDS += cross/libfpx
 DEPENDS += cross/fftw
 DEPENDS += cross/liblqr
 
@@ -35,6 +34,8 @@ CONFIGURE_ARGS  = --disable-installed --disable-docs --disable-static
 CONFIGURE_ARGS += --without-perl --without-x
 # magick *++* files fail to add to package by PLIST
 CONFIGURE_ARGS += --without-magick-plus-plus
+CONFIGURE_ARGS += --without-fpx
+CONFIGURE_ARGS += --with-fftw
 
 include ../../mk/spksrc.common.mk
 SUPPORT_CPP11 = 1
@@ -42,6 +43,12 @@ ifeq ($(findstring $(ARCH),$(ARMv5_ARCHS) $(OLD_PPC_ARCHS)),$(ARCH))
 SUPPORT_CPP11 = 0
 else ifeq ($(call version_lt, $(TCVERSION), 6.0)$(call version_ge, $(TCVERSION), 3.0),11)
 SUPPORT_CPP11 = 0
+endif
+
+# libgomp from gcc < 4.4 lacks omp_set_max_active_levels (OpenMP 3.0), which
+# ImageMagick >= 7.1.2-29 calls unconditionally when OpenMP is enabled
+ifeq ($(call version_lt, $(TC_GCC), 4.4),1)
+CONFIGURE_ARGS += --disable-openmp
 endif
 
 ifeq ($(SUPPORT_CPP11),1)
@@ -63,10 +70,8 @@ LICENSE  = Apache 2.0
 
 GNU_CONFIGURE = 1
 
-CONFIGURE_ARGS += --with-fpx
-CONFIGURE_ARGS += --with-fftw
 ifeq ($(findstring $(ARCH),$(OLD_PPC_ARCHS)),$(ARCH))
-DEPENDS += cross/jemalloc_5.2
+DEPENDS += cross/jemalloc-5.2
 else
 DEPENDS += cross/jemalloc
 endif
@@ -84,10 +89,8 @@ endif
 
 ADDITIONAL_CFLAGS = -O2
 
-include ../../mk/spksrc.cross-cc.mk
+# Where their trees build: libjxl by highway's gcc and glibc floors, libultrahdr by its own.
+$(call depend,cross/libjxl,nop)
+$(call depend,cross/libultrahdr,--with-uhdr)
 
-ifeq ($(call version_gt, $(TC_GCC), 5),1)
-DEPENDS += cross/libjxl
-DEPENDS += cross/libultrahdr
-CONFIGURE_ARGS += --with-uhdr
-endif
+include ../../mk/spksrc.cross-cc.mk
